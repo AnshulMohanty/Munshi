@@ -121,7 +121,7 @@ function Guard() {
           </div>
         ))}
       </div>
-      <div className="absolute -right-5 -top-7">
+      <div className="absolute -top-7 right-2 sm:-right-5">
         <motion.div
           initial={{ opacity: 0, scale: 2.2, rotate: -14 }}
           whileInView={{ opacity: 1, scale: 1, rotate: -8 }}
@@ -282,7 +282,7 @@ export function Flow() {
       </section>
 
       {/* mobile: the same steps, stacked */}
-      <section className="space-y-24 px-5 py-24 lg:hidden" aria-label="How it works">
+      <section className="space-y-24 overflow-hidden px-5 py-24 lg:hidden" aria-label="How it works">
         <p className="ledger">
           <b>§ 03</b> <span>How it works</span>
         </p>
@@ -293,7 +293,7 @@ export function Flow() {
             </p>
             <h3 className="display-md text-fg">{s.title}</h3>
             <p className="lede mt-4">{s.body}</p>
-            <div className="mt-8 flex justify-center">{s.art}</div>
+            <div className="mt-8 flex justify-center [&>*]:min-w-0 [&>*]:max-w-full">{s.art}</div>
           </div>
         ))}
       </section>

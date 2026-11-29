@@ -90,6 +90,11 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* nothing on the website may push the page sideways on a phone */
+html {
+  overflow-x: hidden;
+}
+
 /* the product is a fixed workspace; the website scrolls */
 html.app-mode,
 html.app-mode body {
@@ -501,4 +506,35 @@ html.app-mode body {
     inset 0 1px 0 rgb(255 255 255 / 0.07),
     0 -10px 60px -20px rgb(0 0 0 / 0.6),
     0 30px 80px -20px rgb(0 0 0 / 0.9);
+}
+
+/* page transitions: the old page lifts away, the new one settles in like a fresh sheet */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: vt-out 260ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.page) {
+  animation: vt-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(6px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) {
+    animation: none;
+  }
 }

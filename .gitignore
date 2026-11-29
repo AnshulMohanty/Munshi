@@ -47,3 +47,4 @@ AGENTS.md
 
 # local embedding model cache
 .models
+.runtime

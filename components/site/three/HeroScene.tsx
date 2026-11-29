@@ -210,7 +210,7 @@ function Sheet({ ready, textCanvas }: { ready: boolean; textCanvas: HTMLCanvasEl
   });
 
   return (
-    <group position={wide ? [1.62, -0.12, 0] : [0.45, 1.55, -1]} scale={wide ? 0.9 : 0.62}>
+    <group position={wide ? [1.62, -0.12, 0] : [0.7, 2.25, -1.4]} scale={wide ? 0.9 : 0.55}>
       <group ref={group}>
         {/* the sheet underneath, like a stapled set */}
         <mesh position={[0.06, -0.08, -0.03]} rotation={[0, 0, 0.025]}>

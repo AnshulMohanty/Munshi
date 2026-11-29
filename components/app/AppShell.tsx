@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useMunshi } from "@/lib/store";
@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <AppTopBar />
         <main className="relative min-h-0 flex-1 overflow-y-auto">
-          {ready ? children : <Opening />}
+          {ready ? <ViewTransition default="page">{children}</ViewTransition> : <Opening />}
         </main>
       </div>
       {ready && <Dock />}

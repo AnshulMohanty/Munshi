@@ -266,6 +266,13 @@ function Rig() {
   const lamp = useRef<THREE.PointLight>(null);
   const s = useRef({ p: 0 });
   useFrame((state, dt) => {
+    // a phone held upright needs a wider lens to see both racks
+    const cam = camera as THREE.PerspectiveCamera;
+    const fov = state.size.width < state.size.height ? 78 : 55;
+    if (cam.fov !== fov) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
     s.current.p = THREE.MathUtils.damp(s.current.p, archive.p, 5, dt);
     const p = s.current.p;
     const t = state.clock.elapsedTime;

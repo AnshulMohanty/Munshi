@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SmoothScroll } from "@/components/site/SmoothScroll";
 import { InkCursor } from "@/components/site/InkCursor";
@@ -9,7 +10,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <SmoothScroll />
       <InkCursor />
       <SiteNav />
-      <main>{children}</main>
+      <ViewTransition default="page">
+        <main>{children}</main>
+      </ViewTransition>
       <SiteFooter />
     </>
   );
