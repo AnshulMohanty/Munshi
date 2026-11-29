@@ -43,7 +43,7 @@ export function ModeBadge({ compact = false }: { compact?: boolean }) {
           <span className={`absolute inset-0 rounded-full ${mode === "ai" ? "bg-brass/30 animate-ping [animation-duration:2.4s]" : ""}`} />
           <span className={`size-2 rounded-full ${mode === "ai" ? "bg-brass shadow-[0_0_10px_#d6ad62]" : mode === "offline" ? "bg-jade/90" : "bg-fg-3"}`} />
         </span>
-        <span className="font-medium text-fg">{mode === "ai" ? "AI mode" : mode === "offline" ? "Offline mode" : "Checking"}</span>
+        <span className={`whitespace-nowrap font-medium text-fg ${compact ? "hidden sm:inline" : ""}`}>{mode === "ai" ? "AI mode" : mode === "offline" ? "Offline mode" : "Checking"}</span>
         {!compact && (
           <span className="hidden items-center gap-1 sm:flex">
             {ROWS.map((r) => (

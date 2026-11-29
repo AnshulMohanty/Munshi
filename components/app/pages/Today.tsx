@@ -71,7 +71,7 @@ export function Today() {
         </p>
       </motion.div>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-4">
+      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { k: "Peshi today", v: today.length, icon: Gavel },
           { k: "This week", v: week.reduce((n, d) => n + d.items.length, 0), icon: CalendarDays },

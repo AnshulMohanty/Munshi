@@ -37,7 +37,7 @@ export function AppTopBar() {
       <Link href="/" className="md:hidden" aria-label="Munshi home">
         <Mark size={24} />
       </Link>
-      <div className="min-w-0 flex-1">
+      <div className="hidden min-w-0 flex-1 sm:block">
         {onCase && c ? (
           <div className="flex min-w-0 items-baseline gap-2.5">
             <Link href="/app/cases" className="hidden text-[13px] text-fg-3 hover:text-fg-2 sm:inline">
@@ -53,7 +53,7 @@ export function AppTopBar() {
         )}
       </div>
 
-      <nav className="flex items-center gap-1 overflow-x-auto md:hidden">
+      <nav className="flex flex-1 items-center gap-0.5 overflow-x-auto sm:flex-none md:hidden">
         {NAV.slice(0, 5).map((n) => (
           <Link key={n.href} href={n.href} className={`rounded-lg p-2 ${isActive(path, n.href) ? "bg-white/10 text-fg" : "text-fg-3"}`} aria-label={n.label}>
             <n.icon className="size-4" />
