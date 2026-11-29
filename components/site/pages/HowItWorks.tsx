@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "motion/react";
+import { Motif } from "../Motif";
 import { ArrowUpRight } from "lucide-react";
 import { Diagram, type DEdge, type DNode } from "../Diagram";
 import { Modes } from "../sections/Modes";
@@ -79,6 +80,7 @@ export function HowItWorks() {
     <div className="pb-10">
       <section className="relative overflow-hidden pb-16 pt-40 sm:pt-48">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_500px_at_30%_0%,rgb(214_173_98/0.1),transparent_70%)]" />
+        <Motif>§138</Motif>
         <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8">
           <p className="ledger mb-8 max-w-[420px]">
             <b>Under the hood</b> <span>How Munshi works</span>

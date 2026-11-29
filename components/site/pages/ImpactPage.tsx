@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "motion/react";
+import { Motif } from "../Motif";
 import { ArrowUpRight } from "lucide-react";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -31,6 +32,7 @@ export function ImpactPage() {
     <div className="pb-24">
       <section className="relative overflow-hidden pb-16 pt-40 sm:pt-48">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_500px_at_30%_0%,rgb(255_91_58/0.08),transparent_70%)]" />
+        <Motif size="clamp(120px, 15vw, 250px)">43,05,000</Motif>
         <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8">
           <p className="ledger mb-8 max-w-[420px]">
             <b>Impact</b> <span>Who it&apos;s for</span>

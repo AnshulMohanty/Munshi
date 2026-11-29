@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
+import { Motif } from "../Motif";
 import { Check, Minus, Volume2 } from "lucide-react";
 import { LANGUAGES } from "@/lib/i18n/languages";
 
@@ -28,6 +29,7 @@ export function LanguagesPage() {
     <div className="pb-24">
       <section className="relative overflow-hidden pb-14 pt-40 sm:pt-48">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_500px_at_70%_0%,rgb(214_173_98/0.1),transparent_70%)]" />
+        <Motif font="var(--font-deva-display)" size="clamp(150px, 19vw, 300px)">अ অ அ</Motif>
         <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8">
           <p className="ledger mb-8 max-w-[420px]">
             <b>Languages</b> <span>For the client</span>

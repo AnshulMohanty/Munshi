@@ -44,6 +44,13 @@ export function Dock() {
   const [text, setText] = useState("");
   const path = usePathname();
   const onCase = path.startsWith("/app/case/");
+  // away from a case, suggest things that make sense for the whole chamber
+  const chamberChips = [
+    { label: "Aaj kitni peshi hai?" },
+    { label: "Kal kitni peshi hai?" },
+    { label: "Gupta case kholo" },
+    { label: "Sharma case, agli tareekh 22 December" },
+  ];
   // on overview pages the conversation stays folded until Munshi has something new to say
   const [openChoice, setOpen] = useState<boolean | null>(null);
   const [seenFeed, setSeenFeed] = useState(feed.length);
@@ -65,7 +72,8 @@ export function Dock() {
   const viaRef = useRef<FeedItem["via"]>("typed");
 
   const late = c ? limitationFor(c, asOf).verdict.state === "late" : false;
-  const chips = c ? suggestions({ c, pendingKind: pending?.kind ?? null, late }) : [];
+  const caseChips = c ? suggestions({ c, pendingKind: pending?.kind ?? null, late }) : [];
+  const chips: { label: string; say?: string; action?: "import" }[] = onCase ? caseChips : chamberChips;
 
   const focusBar = useCallback(() => {
     requestAnimationFrame(() => {
@@ -106,7 +114,7 @@ export function Dock() {
       }
       void v;
     },
-    [autoSend, send],
+    [autoSend, send, setCountdown],
   );
 
   const mic = useMic({
