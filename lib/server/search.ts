@@ -16,6 +16,35 @@ export interface Hit {
 
 const K = 60; // reciprocal-rank-fusion constant
 
+/** Hinglish and English filler that carries no meaning for search. */
+const STOP = new Set([
+  "wala", "wali", "wale", "ka", "ki", "ke", "ko", "se", "mein", "me", "hai", "tha", "thi", "the", "wo", "woh", "jo", "jisme",
+  "jiska", "jiski", "kya", "kaun", "kis", "kisne", "aur", "bhi", "to", "ek", "is", "us", "ye", "yeh", "a", "an", "of", "and",
+  "for", "in", "on", "with", "case", "matter", "batao", "dikhao", "dhoondo", "hua", "gaya", "tha", "par", "pe",
+]);
+/** Abbreviations advocates say out loud. */
+const ABBR: Record<string, string> = {
+  pnb: "punjab national bank",
+  sbi: "state bank india",
+  bob: "bank baroda",
+  boi: "bank india",
+  ubi: "union bank india",
+  chq: "cheque",
+  cjm: "chief judicial magistrate",
+  acjm: "additional chief judicial magistrate",
+  ni: "negotiable instruments",
+};
+
+function terms(query: string): string[] {
+  const out = new Set<string>();
+  for (const raw of searchKey(query).split(/\s+/)) {
+    const t = raw.replace(/[^a-z0-9]/g, "");
+    if (!t || STOP.has(t)) continue;
+    for (const x of (ABBR[t] ?? t).split(" ")) if (x.length >= 2 && !STOP.has(x)) out.add(x);
+  }
+  return [...out].slice(0, 12);
+}
+
 /**
  * Hybrid retrieval over the advocate's own passages plus the shared law library:
  *  - meaning: pgvector cosine distance on local multilingual embeddings
@@ -43,19 +72,29 @@ export async function hybridSearch(
         : sql`(user_id = ${userId} or user_id is null)`;
   const inCase = caseId ? sql`and (case_id = ${caseId} or user_id is null)` : sql``;
 
+  const tokens = terms(query);
+  const tsq = tokens.join(" | ");
+  const fuzzy = tokens.filter((t) => t.length >= 4);
+
   const [words, spelling, vecs] = await Promise.all([
-    sql<{ id: string }[]>`
-      select id from chunks
-      where ${owner} ${inCase} and search @@ websearch_to_tsquery('simple', ${query})
-      order by ts_rank_cd(search, websearch_to_tsquery('simple', ${query})) desc
-      limit 40`,
-    key.length >= 3
+    tsq
       ? sql<{ id: string }[]>`
           select id from chunks
-          where ${owner} ${inCase} and ${key} <% keys
-          order by word_similarity(${key}, keys) desc
+          where ${owner} ${inCase} and search @@ to_tsquery('simple', ${tsq})
+          order by ts_rank_cd(search, to_tsquery('simple', ${tsq}), 1) desc
           limit 40`
       : Promise.resolve([] as { id: string }[]),
+    fuzzy.length
+      ? sql<{ id: string }[]>`
+          select id from chunks
+          where ${owner} ${inCase} and exists (select 1 from unnest(${fuzzy}::text[]) t where t <% keys)
+          order by (select sum(word_similarity(t, keys)) from unnest(${fuzzy}::text[]) t) desc
+          limit 40`
+      : key.length >= 3
+        ? sql<{ id: string }[]>`
+            select id from chunks where ${owner} ${inCase} and ${key} <% keys
+            order by word_similarity(${key}, keys) desc limit 40`
+        : Promise.resolve([] as { id: string }[]),
     embed([query], "query").catch(() => null),
   ]);
 
@@ -80,12 +119,13 @@ export async function hybridSearch(
   add(words, "words", 1);
   add(spelling, "spelling", 0.9);
 
-  const top = [...fused.entries()].sort((a, b) => b[1].score - a[1].score).slice(0, limit);
+  const top = [...fused.entries()].sort((a, b) => b[1].score - a[1].score).slice(0, limit * 3);
   if (!top.length) return [];
   const ids = top.map(([id]) => id);
   const rows = await sql<{ id: string; case_id: string | null; source: string; ref: string | null; title: string; body: string }[]>`
     select id, case_id, source, ref, title, body from chunks where id in ${sql(ids)}`;
   const byId = new Map(rows.map((r) => [String(r.id), r]));
+  const perTitle = new Map<string, number>();
   return top
     .map(([id, e]) => {
       const r = byId.get(id);
@@ -101,5 +141,13 @@ export async function hybridSearch(
         via: [...e.via],
       } satisfies Hit;
     })
-    .filter((h): h is Hit => !!h);
+    .filter((h): h is Hit => !!h)
+    // at most two passages from the same source, so one long meeting can't crowd out the rest
+    .filter((h) => {
+      const k = `${h.caseId}|${h.source}|${h.title}`;
+      const n = (perTitle.get(k) ?? 0) + 1;
+      perTitle.set(k, n);
+      return n <= 2;
+    })
+    .slice(0, limit);
 }

@@ -30,11 +30,11 @@ const SOURCE: Record<string, { label: string; icon: typeof FileText }> = {
 
 const EXAMPLES = [
   "PNB Hazratganj wala cheque",
-  "kis client ka beta hospital mein tha",
+  "chikan supply wala client",
+  "premature complaint",
   "interim compensation kitna mil sakta hai",
-  "notice serve hone ke baad kitne din",
   "गुप्ता",
-  "company director ki liability",
+  "company director liability",
 ];
 
 function highlight(text: string, q: string) {

@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette, Noise } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three-stdlib";
@@ -262,12 +262,11 @@ function TheFile() {
 const _look = new THREE.Vector3();
 
 function Rig() {
-  const { camera } = useThree();
   const lamp = useRef<THREE.PointLight>(null);
   const s = useRef({ p: 0 });
   useFrame((state, dt) => {
     // a phone held upright needs a wider lens to see both racks
-    const cam = camera as THREE.PerspectiveCamera;
+    const cam = state.camera as THREE.PerspectiveCamera;
     const fov = state.size.width < state.size.height ? 78 : 55;
     if (cam.fov !== fov) {
       cam.fov = fov;
@@ -279,14 +278,14 @@ function Rig() {
     const ease = p < 0.85 ? p / 0.85 : 1;
     const z = THREE.MathUtils.lerp(8, -LEN + 5.2, 1 - Math.pow(1 - ease, 1.35));
     const settle = THREE.MathUtils.smoothstep(p, 0.82, 1);
-    camera.position.set(
+    cam.position.set(
       Math.sin(z * 0.08) * 0.35 * (1 - settle) + Math.sin(t * 0.3) * 0.02,
       THREE.MathUtils.lerp(1.6 + Math.sin(z * 0.6) * 0.025, 1.45, settle),
       z,
     );
     _look.set(Math.sin(z * 0.06 + 1) * 0.6 * (1 - settle), THREE.MathUtils.lerp(1.4, 0.6, settle), z - 6 + settle * 2.4);
-    camera.lookAt(_look);
-    if (lamp.current) lamp.current.position.set(camera.position.x, 2.7, z - 2.5);
+    cam.lookAt(_look);
+    if (lamp.current) lamp.current.position.set(cam.position.x, 2.7, z - 2.5);
   });
   return <pointLight ref={lamp} intensity={9} distance={9} decay={1.6} color="#ffc98a" />;
 }
