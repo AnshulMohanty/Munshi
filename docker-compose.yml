@@ -1,0 +1,17 @@
+services:
+  munshi:
+    build: .
+    image: munshi:latest
+    ports:
+      - "3000:3000"
+    # Every key is optional. The app starts and shows its main screen with none of them.
+    # Values come from your shell or from a .env file next to this one, if you create it.
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_MODEL: ${SARVAM_MODEL:-}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-}
+    restart: unless-stopped

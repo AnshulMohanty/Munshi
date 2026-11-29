@@ -1,0 +1,291 @@
+@import "tailwindcss";
+@import "@fontsource-variable/noto-serif-devanagari/index.css";
+@import "@fontsource-variable/noto-sans-devanagari/index.css";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+
+/* ------------------------------------------------------------------ tokens */
+@theme {
+  --color-desk: #0b0b0d;
+  --color-desk-2: #101013;
+  --color-slab: #141418;
+  --color-slab-2: #1a1a1f;
+  --color-slab-3: #222228;
+  --color-line: rgb(255 255 255 / 0.06);
+  --color-line-2: rgb(255 255 255 / 0.1);
+  --color-fg: #eceae4;
+  --color-fg-2: #a8a59d;
+  --color-fg-3: #6e6b65;
+  --color-paper: #fbf8f1;
+  --color-paper-2: #f2ede2;
+  --color-ink: #1c1a16;
+  --color-ink-2: #5d574c;
+  --color-ink-3: #8f887a;
+  --color-brass: #d6ad62;
+  --color-brass-2: #f0d49a;
+  --color-sindoor: #ff5b3a;
+  --color-sindoor-ink: #c6361c;
+  --color-saffron: #f2b13a;
+  --color-jade: #42d392;
+  --color-sky: #8fb3ff;
+
+  --font-sans: var(--font-geist-sans), "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: "Instrument Serif", "Noto Serif Devanagari Variable", Georgia, serif;
+  --font-deva: "Noto Serif Devanagari Variable", "Mangal", "Kohinoor Devanagari", serif;
+  --font-deva-sans: "Noto Sans Devanagari Variable", var(--font-geist-sans), sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ------------------------------------------------------------------- base */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-desk);
+  color: var(--color-fg);
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+::selection {
+  background: rgb(214 173 98 / 0.35);
+  color: inherit;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.08) transparent;
+}
+
+/* The desk: a warm lamp pool behind the paper and a faint film grain over everything */
+.desk {
+  background:
+    radial-gradient(900px 520px at 50% -8%, rgb(214 173 98 / 0.1), transparent 70%),
+    radial-gradient(700px 600px at 50% 120%, rgb(255 91 58 / 0.05), transparent 70%),
+    var(--color-desk);
+}
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Panels: matte slabs with a hairline top light */
+.slab {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 120px), var(--color-slab);
+  border: 1px solid var(--color-line);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.04),
+    0 1px 0 rgb(0 0 0 / 0.4),
+    0 20px 40px -24px rgb(0 0 0 / 0.6);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-fg-3);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ paper */
+.paper {
+  position: relative;
+  background:
+    linear-gradient(90deg, transparent 0 62px, rgb(198 54 28 / 0.22) 62px 63px, transparent 63px),
+    radial-gradient(120% 60% at 50% 0%, #fffdf8 0%, var(--color-paper) 55%, #f6f1e6 100%);
+  color: var(--color-ink);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.04),
+    0 1px 1px rgb(0 0 0 / 0.08),
+    0 12px 24px -8px rgb(0 0 0 / 0.45),
+    0 40px 80px -20px rgb(0 0 0 / 0.55);
+}
+.paper::before {
+  /* a second sheet peeking below, like a stapled set */
+  content: "";
+  position: absolute;
+  inset: 8px -6px -8px 6px;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--color-paper-2);
+  box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.6);
+  transform: rotate(0.6deg);
+}
+.paper .deva {
+  font-family: var(--font-deva);
+  font-size: 15.5px;
+  line-height: 2.05;
+  font-feature-settings: "kern";
+}
+
+/* a value from the case card: subtle dotted underline, highlights when it changes */
+.fv {
+  border-bottom: 1px dotted rgb(93 87 76 / 0.45);
+  border-radius: 2px;
+  transition: background-color 600ms var(--ease-out-expo);
+}
+.fv:hover {
+  background: rgb(214 173 98 / 0.18);
+}
+.fv-blank {
+  color: var(--color-sindoor-ink);
+  background: rgb(198 54 28 / 0.07);
+  border-bottom: 1px dashed rgb(198 54 28 / 0.6);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.ink-mark {
+  background-image: linear-gradient(100deg, rgb(255 214 92 / 0) 0%, rgb(255 214 92 / 0.7) 4%, rgb(255 205 70 / 0.55) 96%, rgb(255 214 92 / 0) 100%);
+  background-repeat: no-repeat;
+  background-size: 0% 82%;
+  background-position: 0 70%;
+  animation: ink-sweep 900ms var(--ease-out-expo) forwards, ink-fade 2.8s ease-in 2.2s forwards;
+}
+@keyframes ink-sweep {
+  to {
+    background-size: 100% 82%;
+  }
+}
+@keyframes ink-fade {
+  to {
+    background-size: 100% 0%;
+  }
+}
+
+/* verified citation chip inside the paper */
+.cite {
+  text-decoration: underline;
+  text-decoration-color: rgb(66 160 110 / 0.55);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+/* ------------------------------------------------------------------ stamp */
+.stamp {
+  --stamp: var(--color-sindoor);
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px 9px;
+  border: 2.5px solid var(--stamp);
+  border-radius: 10px;
+  color: var(--stamp);
+  outline: 1px solid var(--stamp);
+  outline-offset: 3px;
+  text-transform: uppercase;
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.15'/></filter><rect width='100%' height='100%' filter='url(%23r)'/></svg>");
+  mask-size: 300px 300px;
+}
+.stamp.ok {
+  --stamp: var(--color-jade);
+}
+.stamp.warn {
+  --stamp: var(--color-saffron);
+}
+.stamp.idle {
+  --stamp: var(--color-fg-3);
+}
+
+/* ------------------------------------------------------------ voice bars */
+.bars span {
+  display: inline-block;
+  width: 3px;
+  margin: 0 1px;
+  border-radius: 3px;
+  background: currentColor;
+  height: 30%;
+  animation: bar 900ms ease-in-out infinite;
+}
+.bars span:nth-child(2) { animation-delay: -700ms; }
+.bars span:nth-child(3) { animation-delay: -400ms; }
+.bars span:nth-child(4) { animation-delay: -200ms; }
+.bars span:nth-child(5) { animation-delay: -550ms; }
+@keyframes bar {
+  0%, 100% { height: 25%; }
+  50% { height: 100%; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.04) 0%, rgb(255 255 255 / 0.1) 40%, rgb(255 255 255 / 0.04) 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+.pulse-ring {
+  box-shadow: 0 0 0 0 rgb(214 173 98 / 0.5);
+  animation: pulse-ring 2s var(--ease-out-expo) infinite;
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(214 173 98 / 0.55); }
+  100% { box-shadow: 0 0 0 10px rgb(214 173 98 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ print */
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm 18mm 26mm;
+  }
+  html, body {
+    background: #fff !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area, .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  .print-area::before, .grain::after, .no-print {
+    display: none !important;
+  }
+  .fv, .cite {
+    border: 0 !important;
+    text-decoration: none !important;
+    background: none !important;
+  }
+}
