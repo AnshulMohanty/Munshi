@@ -4,9 +4,13 @@ services:
     image: munshi:latest
     ports:
       - "3000:3000"
-    # Every key is optional. The app starts and shows its main screen with none of them.
+    depends_on:
+      db:
+        condition: service_healthy
+    # Every API key is optional. The app starts and shows its main screen with none of them.
     # Values come from your shell or from a .env file next to this one, if you create it.
     environment:
+      DATABASE_URL: postgres://munshi:munshi@db:5432/munshi
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_MODEL: ${SARVAM_MODEL:-}
@@ -14,4 +18,32 @@ services:
       WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
       WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
       WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WISPR_MCP_URL: ${WISPR_MCP_URL:-}
+      APP_URL: ${APP_URL:-}
+    volumes:
+      # the search model is cached here if it could not be baked into the image
+      - models:/app/.models
     restart: unless-stopped
+
+  # Postgres with pgvector: case files, accounts, meetings and the search index.
+  # The password below is local to this compose network; it is not an API key.
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: munshi
+      POSTGRES_PASSWORD: munshi
+      POSTGRES_DB: munshi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U munshi -d munshi"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  models:

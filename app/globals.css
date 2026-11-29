@@ -3,6 +3,24 @@
 @import "@fontsource-variable/noto-sans-devanagari/index.css";
 @import "@fontsource/instrument-serif/400.css";
 @import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource/gloock/400.css";
+@import "@fontsource/rozha-one/400.css";
+@import "@fontsource/tiro-devanagari-hindi/400.css";
+@import "@fontsource/tiro-devanagari-hindi/400-italic.css";
+@import "@fontsource/kalam/300.css";
+@import "@fontsource/kalam/400.css";
+@import "@fontsource/kalam/700.css";
+@import "@fontsource-variable/noto-sans-bengali/index.css";
+@import "@fontsource-variable/noto-sans-tamil/index.css";
+@import "@fontsource-variable/noto-sans-telugu/index.css";
+@import "@fontsource-variable/noto-sans-kannada/index.css";
+@import "@fontsource-variable/noto-sans-malayalam/index.css";
+@import "@fontsource-variable/noto-sans-gujarati/index.css";
+@import "@fontsource-variable/noto-sans-gurmukhi/index.css";
+@import "@fontsource-variable/noto-sans-oriya/index.css";
+@import "@fontsource-variable/noto-naskh-arabic/index.css";
+@import "@fontsource/noto-sans-ol-chiki/400.css";
+@import "@fontsource/noto-sans-meetei-mayek/400.css";
 
 /* ------------------------------------------------------------------ tokens */
 @theme {
@@ -31,9 +49,24 @@
 
   --font-sans: var(--font-geist-sans), "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: "Instrument Serif", "Noto Serif Devanagari Variable", Georgia, serif;
+  --font-display: "Gloock", "Rozha One", Georgia, serif;
+  --font-serif: "Instrument Serif", "Tiro Devanagari Hindi", Georgia, serif;
   --font-deva: "Noto Serif Devanagari Variable", "Mangal", "Kohinoor Devanagari", serif;
   --font-deva-sans: "Noto Sans Devanagari Variable", var(--font-geist-sans), sans-serif;
+  --font-deva-display: "Rozha One", "Noto Serif Devanagari Variable", serif;
+  --font-court: "Tiro Devanagari Hindi", "Noto Serif Devanagari Variable", serif;
+  --font-hand: "Kalam", "Noto Sans Devanagari Variable", cursive;
+  --font-beng: "Noto Sans Bengali Variable", sans-serif;
+  --font-taml: "Noto Sans Tamil Variable", sans-serif;
+  --font-telu: "Noto Sans Telugu Variable", sans-serif;
+  --font-knda: "Noto Sans Kannada Variable", sans-serif;
+  --font-mlym: "Noto Sans Malayalam Variable", sans-serif;
+  --font-gujr: "Noto Sans Gujarati Variable", sans-serif;
+  --font-guru: "Noto Sans Gurmukhi Variable", sans-serif;
+  --font-orya: "Noto Sans Oriya Variable", sans-serif;
+  --font-arab: "Noto Naskh Arabic Variable", serif;
+  --font-olck: "Noto Sans Ol Chiki", sans-serif;
+  --font-mtei: "Noto Sans Meetei Mayek", sans-serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -48,13 +81,19 @@ html,
 body {
   background: var(--color-desk);
   color: var(--color-fg);
-  height: 100%;
 }
 
 body {
   font-family: var(--font-sans);
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* the product is a fixed workspace; the website scrolls */
+html.app-mode,
+html.app-mode body {
+  height: 100%;
   overflow: hidden;
 }
 
@@ -132,6 +171,11 @@ body {
   background: var(--color-paper-2);
   box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.6);
   transform: rotate(0.6deg);
+}
+.paper .latin {
+  font-family: "Times New Roman", Tinos, "Liberation Serif", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.85;
 }
 .paper .deva {
   font-family: var(--font-deva);
@@ -288,4 +332,173 @@ body {
     text-decoration: none !important;
     background: none !important;
   }
+}
+
+/* =================================================================== site */
+
+.glass-bar {
+  position: relative;
+  background: linear-gradient(180deg, rgb(30 29 33 / 0.58), rgb(14 14 17 / 0.5));
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.085);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35),
+    0 18px 50px -18px rgb(0 0 0 / 0.75);
+}
+.glass-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.glass-panel {
+  background: linear-gradient(180deg, rgb(32 31 36 / 0.86), rgb(18 18 21 / 0.9));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 30px 80px -24px rgb(0 0 0 / 0.85);
+}
+
+.btn-brass {
+  color: #24190a;
+  background: linear-gradient(180deg, #f1d79f 0%, #d6ad62 55%, #c39648 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(90 60 15 / 0.35),
+    0 8px 24px -8px rgb(214 173 98 / 0.55);
+  transition: transform 300ms var(--ease-out-expo), box-shadow 300ms var(--ease-out-expo), filter 300ms;
+}
+.btn-brass:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1px 0 rgb(90 60 15 / 0.35),
+    0 14px 34px -10px rgb(214 173 98 / 0.7);
+}
+.btn-ghost {
+  color: var(--color-fg);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.03);
+  transition: background 300ms, border-color 300ms;
+}
+.btn-ghost:hover {
+  background: rgb(255 255 255 / 0.07);
+  border-color: rgb(255 255 255 / 0.22);
+}
+
+/* section labels: a ledger rule with a mono index, like a clerk's register */
+.ledger {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-fg-3);
+}
+.ledger::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.12), transparent);
+}
+.ledger b {
+  font-weight: 400;
+  color: var(--color-sindoor);
+}
+
+.display-xl {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(46px, 6.05vw, 108px);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+}
+.display-lg {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(40px, 5.6vw, 92px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+.display-md {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(30px, 3.4vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+.lede {
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.55;
+  color: var(--color-fg-2);
+  text-wrap: pretty;
+}
+.serif-i {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+.text-balance {
+  text-wrap: balance;
+}
+
+/* a hairline vermilion margin, the red rule of Indian court paper */
+.margin-rule {
+  position: relative;
+}
+.margin-rule::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -28px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgb(255 91 58 / 0.55) 12%, rgb(255 91 58 / 0.55) 88%, transparent);
+}
+
+/* custom ink cursor */
+.ink-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+@media (hover: none) {
+  .ink-cursor {
+    display: none;
+  }
+}
+
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.lang-tile {
+  backface-visibility: hidden;
+}
+
+/* the command tray: conversation and voice bar in one solid layer above the work */
+.tray {
+  background: linear-gradient(180deg, rgb(26 25 29 / 0.94), rgb(17 17 20 / 0.97));
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 -10px 60px -20px rgb(0 0 0 / 0.6),
+    0 30px 80px -20px rgb(0 0 0 / 0.9);
 }

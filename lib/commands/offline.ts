@@ -173,7 +173,7 @@ export function parseOffline(text: string, ctx: ParseCtx): Intent {
     return { ...emptyIntent("switch_case"), caseRef: ref };
   }
   // A full command beats a pending question ("bana do", "agli tareekh", "print" …).
-  const strongCommand = /(complaint|parivad|parivaad|परिवाद|shikayat|(^|\s)138(\s|$)|condonation|notice bana|bana do|banao|draft|agli tareekh|agli tarikh|next date|print|download|aakhri tareekh)/.test(t);
+  const strongCommand = /(complaint|parivad|parivaad|परिवाद|shikayat|(^|\s)138(\s|$)|condonation|notice bana|bana do|banao|draft|agli tareekh|agli tarikh|next date|print|download|aakhri tareekh|vakalat|वकालत|affidavit|halafnama|शपथ|143\s?a|143क|interim|antarim)/.test(t);
   if (ctx.pending?.kind === "delay_reason" && w.length >= 2 && !strongCommand) {
     return { ...emptyIntent("delay_reason"), reasonText: text.trim(), reasonHi: formalDelayReason(text, ctx.asOf) };
   }
@@ -230,9 +230,15 @@ export function parseOffline(text: string, ctx: ParseCtx): Intent {
   const isComplaint = /(complaint|parivad|parivaad|परिवाद|shikayat|शिकायत|(^|\s)138(\s|$|ka|ki))/.test(t);
   const isCondonation = /(condonation|delay application|vilamb|विलंब|deri ki|maafi|kshama|क्षमा)/.test(t);
   const isNotice = /(legal notice|notice|नोटिस)/.test(t) && /(bana|banao|draft|taiyaar|tayyar|likh|prepare|बना|तैयार|लिख)/.test(t) && !isComplaint;
+  const isInterim = /(143\s?a|143 ?क|interim|antarim|अंतरिम|bees pratishat|20 ?(percent|%|प्रतिशत))/.test(t);
+  const isAffidavit = /(affidavit|halafnama|halfnama|हलफ़?नामा|shapath|शपथ|(^|\s)145(\s|$))/.test(t);
+  const isVakalat = /(vakalat|wakalat|vakalatnama|वकालतनामा|वकालत)/.test(t);
   const verb = /(bana|banao|banado|draft|taiyaar|tayyar|likh|likho|prepare|ready|बना|तैयार|लिख|ड्राफ्ट)/.test(t);
   const updates = [...extractDateUpdates(text, ctx), ...extractCourt(t), ...extractChequeNo(t), ...extractAmount(t)];
 
+  if ((isInterim || isAffidavit || isVakalat) && verb) {
+    return { ...emptyIntent("draft"), doc: isVakalat ? "vakalatnama" : isInterim ? "interim" : "affidavit", updates };
+  }
   if ((isComplaint || isCondonation || isNotice) && (verb || updates.length)) {
     return { ...emptyIntent("draft"), doc: isCondonation ? "condonation" : isNotice ? "notice" : "complaint", updates };
   }

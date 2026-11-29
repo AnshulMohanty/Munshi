@@ -37,6 +37,8 @@ export interface TemplateCtx {
   lim: LimitationResult;
   asOf: ISODate;
   advocate: Advocate;
+  /** language of the document; Hindi when not set */
+  lang?: "hi" | "en";
 }
 
 export interface RenderedDoc {
@@ -129,7 +131,15 @@ export function courtBlock(ctx: TemplateCtx, prefix: string): Para[] {
   ];
 }
 
-export function signBlock(ctx: TemplateCtx, prefix: string, who: "complainant" | "advocate" = "complainant"): Para {
+/** A plain blank for something the case card does not hold (case number, plea date, age). */
+export const GAP = BLANK;
+
+export function signBlock(
+  ctx: TemplateCtx,
+  prefix: string,
+  who: "complainant" | "advocate" = "complainant",
+  opts: { date?: string } = {},
+): Para {
   const place = val(ctx, "courtDistrict") ?? "लखनऊ";
   const right: Seg[][] =
     who === "complainant"
@@ -138,7 +148,7 @@ export function signBlock(ctx: TemplateCtx, prefix: string, who: "complainant" |
   return {
     id: `${prefix}-sign`,
     kind: "sign",
-    segs: [`स्थान : ${place}\nदिनांक : ${fmtDot(ctx.asOf)}`],
+    segs: [`स्थान : ${place}\nदिनांक : ${opts.date ?? fmtDot(ctx.asOf)}`],
     right,
   };
 }

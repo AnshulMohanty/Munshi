@@ -138,7 +138,10 @@ export function GuardianPanel() {
               return (
                 <motion.li key={h.id} layout initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }}>
                   <button
-                    onClick={() => selectCase(x.id)}
+                    onClick={() => {
+                      selectCase(x.id);
+                      useMunshi.getState().nav?.(`/app/case/${x.id}`);
+                    }}
                     className={cx(
                       "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition",
                       today ? "border-brass/40 bg-brass/10" : "border-line hover:border-line-2 hover:bg-white/[0.02]",

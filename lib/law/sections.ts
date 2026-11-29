@@ -23,6 +23,12 @@ export const ALLOWED_SECTIONS: SectionInfo[] = [
     summary: "Offence when a cheque issued for a legally enforceable debt is returned unpaid, provided it was presented within validity, notice was sent within 30 days of the bank's information, and the drawer failed to pay within 15 days of receiving the notice.",
   },
   {
+    id: "NI-139", act: "Negotiable Instruments Act, 1881", actHi: "परक्राम्य लिखत अधिनियम, 1881",
+    section: "139", sectionHi: "139",
+    title: "Presumption in favour of holder",
+    summary: "It is presumed, unless the contrary is proved, that the holder of a cheque received it in discharge, in whole or in part, of a debt or other liability.",
+  },
+  {
     id: "NI-141", act: "Negotiable Instruments Act, 1881", actHi: "परक्राम्य लिखत अधिनियम, 1881",
     section: "141", sectionHi: "141",
     title: "Offences by companies",
@@ -38,13 +44,19 @@ export const ALLOWED_SECTIONS: SectionInfo[] = [
     id: "NI-143A", act: "Negotiable Instruments Act, 1881", actHi: "परक्राम्य लिखत अधिनियम, 1881",
     section: "143A", sectionHi: "143क",
     title: "Power to direct interim compensation",
-    summary: "The court may order the drawer to pay interim compensation of up to 20% of the cheque amount.",
+    summary: "The court may order the drawer to pay interim compensation of up to 20% of the cheque amount: in a summary or summons trial once the accused pleads not guilty, otherwise on framing of charge. Payable within 60 days of the order (extendable by up to 30 days); refundable with interest if the accused is acquitted.",
   },
   {
     id: "NI-145", act: "Negotiable Instruments Act, 1881", actHi: "परक्राम्य लिखत अधिनियम, 1881",
     section: "145", sectionHi: "145",
     title: "Evidence on affidavit",
-    summary: "The complainant's evidence may be given on affidavit.",
+    summary: "The complainant's evidence may be given on affidavit and read in evidence in any inquiry, trial or other proceeding.",
+  },
+  {
+    id: "NI-147", act: "Negotiable Instruments Act, 1881", actHi: "परक्राम्य लिखत अधिनियम, 1881",
+    section: "147", sectionHi: "147",
+    title: "Offences to be compoundable",
+    summary: "Every offence under the Act is compoundable, notwithstanding anything in the Code of Criminal Procedure.",
   },
   {
     id: "BNSS-223", act: "Bharatiya Nagarik Suraksha Sanhita, 2023", actHi: "भारतीय नागरिक सुरक्षा संहिता, 2023",
@@ -54,7 +66,8 @@ export const ALLOWED_SECTIONS: SectionInfo[] = [
   },
 ];
 
-const ALLOWED_NUMBERS = new Set(["138", "141", "142", "143a", "145", "223"]);
+/** Section numbers the scanner accepts, kept in step with the list above. */
+const ALLOWED_NUMBERS = new Set(ALLOWED_SECTIONS.map((s) => s.section.toLowerCase()));
 
 /** Old criminal law → new (in force 1 July 2024). Small, high-confidence subset. */
 export const LAW_MAP: { from: string; to: string; topic: string }[] = [
