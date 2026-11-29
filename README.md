@@ -102,7 +102,7 @@ tests/               limitation, Hindi, parser
 ```
 
 ```bash
-npm test     # 49 tests: deadlines, Hindi amounts and dates, parser, citation guard
+npm test     # 52 tests: deadlines, Hindi amounts and dates, parser (Hinglish and Devanagari), citation guard
 ```
 
 ---

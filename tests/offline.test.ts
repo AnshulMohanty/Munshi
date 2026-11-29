@@ -100,6 +100,30 @@ describe("offline command parser", () => {
   });
 });
 
+describe("Wispr Flow in Hindi mode (Devanagari output)", () => {
+  it("draft command", () => {
+    const i = parseOffline(
+      "इसका 138 का कंप्लेंट बना दो, लखनऊ सीजेएम कोर्ट, नोटिस 12 अक्टूबर… नहीं, 14 अक्टूबर को भेजा था, 18 को सर्व हुआ।",
+      { ...ctx, pending: { kind: "field", field: "noticeServedDate" } },
+    );
+    expect(i.type).toBe("draft");
+    expect(i.updates.find((u) => u.field === "noticeSentDate")).toMatchObject({ value: "2026-10-14", previous: "2026-10-12" });
+    expect(i.updates.find((u) => u.field === "noticeServedDate")?.value).toBe("2026-10-18");
+    expect(i.updates.find((u) => u.field === "court")?.value).toBe("मुख्य न्यायिक मजिस्ट्रेट, लखनऊ");
+  });
+  it("amount, hearing, print", () => {
+    expect(parseOffline("अमाउंट 3 लाख 75 हज़ार करो", ctx).updates[0]).toMatchObject({ field: "amount", value: "375000" });
+    const h = parseOffline("गुप्ता केस, अगली तारीख 14 जनवरी, गवाही", ctx);
+    expect(h).toMatchObject({ type: "add_hearing", date: "2027-01-14", purpose: "Evidence", caseRef: "गुप्ता" });
+    expect(parseOffline("प्रिंट करो", ctx).type).toBe("export");
+  });
+  it("delay reason", () => {
+    const i = parseOffline("क्लाइंट 25 नवंबर से 5 दिसंबर तक अस्पताल में था", { ...ctx, pending: { kind: "delay_reason" } });
+    expect(i.reasonHi).toContain("25.11.2026");
+    expect(i.reasonHi).toContain("अस्पताल");
+  });
+});
+
 describe("delay reason in formal Hindi", () => {
   it("hospital", () => {
     expect(formalDelayReason("Client 25 November se 5 December tak hospital mein tha", "2026-12-07")).toBe(

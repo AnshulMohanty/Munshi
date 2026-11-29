@@ -114,7 +114,7 @@ export function extractDateUpdates(text: string, ctx: ParseCtx): FieldUpdate[] {
 
 function extractCourt(t: string): FieldUpdate[] {
   const district = Object.keys(DISTRICTS).find((d) => t.includes(d));
-  const hasCourt = /(cjm|acjm|magistrate|court|kachehri|kachahri|अदालत|न्यायालय|मजिस्ट्रेट)/.test(t);
+  const hasCourt = /(cjm|acjm|magistrate|court|kachehri|kachahri|अदालत|न्यायालय|मजिस्ट्रेट|कोर्ट|सीजेएम|कचहरी)/.test(t);
   if (!district || !hasCourt) return [];
   const dHi = DISTRICTS[district];
   const type = /acjm|additional|अपर/.test(t)
