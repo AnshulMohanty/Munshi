@@ -33,9 +33,48 @@ export function startSync(): () => void {
     }
   });
   const flush = () => timers.forEach((t, id) => (clearTimeout(t), push(id)));
+
+  // pull: pick up changes made elsewhere (WhatsApp voice notes, another tab) every few seconds
+  let since: string | null = null;
+  const localEdit = new Map<string, number>();
+  const unsubEdits = useMunshi.subscribe((s, prev) => {
+    if (s.cases === prev.cases) return;
+    const before = new Map(prev.cases.map((c) => [c.id, c]));
+    for (const c of s.cases) if (before.get(c.id) !== c) localEdit.set(c.id, Date.now());
+  });
+  const pull = async () => {
+    const s = useMunshi.getState();
+    if (s.mode !== "remote" || !s.ready || document.visibilityState !== "visible") return;
+    try {
+      const r = await fetch(`/api/cases/changes${since ? `?since=${encodeURIComponent(since)}` : ""}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = (await r.json()) as { now: string; cases: CaseFile[] };
+      since = d.now;
+      if (!d.cases.length) return;
+      const fresh = d.cases.filter((c) => Date.now() - (localEdit.get(c.id) ?? 0) > 4000);
+      if (!fresh.length) return;
+      useMunshi.setState((st) => {
+        const byId = new Map(fresh.map((c) => [c.id, c]));
+        const known = new Set(st.cases.map((c) => c.id));
+        return { cases: [...st.cases.map((c) => byId.get(c.id) ?? c), ...fresh.filter((c) => !known.has(c.id))] };
+      });
+      // these came from the server; don't push them straight back
+      for (const c of fresh) {
+        const t = timers.get(c.id);
+        if (t) clearTimeout(t);
+        timers.delete(c.id);
+      }
+    } catch {
+      // offline for a moment; try again on the next tick
+    }
+  };
+  const poll = setInterval(() => void pull(), 5000);
+  void pull();
   window.addEventListener("pagehide", flush);
   return () => {
     unsub();
+    unsubEdits();
+    clearInterval(poll);
     window.removeEventListener("pagehide", flush);
   };
 }
