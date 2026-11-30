@@ -1,6 +1,6 @@
 import { sql } from "@/lib/server/db";
 import { guard, requireUser } from "@/lib/server/session";
-import { getTranscript } from "@/lib/wispr/mcp";
+import { appOrigin, getTranscript } from "@/lib/wispr/mcp";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     const user = await requireUser();
     const body = await req.json().catch(() => ({}));
     if (typeof body.wisprId !== "string") return Response.json({ error: "bad_request" }, { status: 400 });
-    const origin = process.env.APP_URL || new URL(req.url).origin;
+    const origin = appOrigin(req);
     const t = await getTranscript(user.id, origin, body.wisprId);
     if (!t.lines.length) return Response.json({ error: "empty_transcript", message: t.warning ?? "Wispr returned no transcript yet" }, { status: 422 });
     const id = `wispr-${body.wisprId}`.slice(0, 80);

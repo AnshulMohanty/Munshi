@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { appOrigin } from "@/lib/wispr/mcp";
 import { parseWebhook, verifySignature, verifyWebhook, waConfig } from "@/lib/whatsapp/cloud";
 import { handleInbound } from "@/lib/server/whatsapp-inbound";
 import { updateStatus } from "@/lib/server/whatsapp-send";
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     return new Response("bad json", { status: 400 });
   }
   const { messages, statuses } = parseWebhook(body);
-  const origin = process.env.APP_URL || new URL(req.url).origin;
+  const origin = appOrigin(req);
   after(async () => {
     if (!(await dbAvailable())) return;
     for (const s of statuses) await updateStatus(s.id, s.status, s.error?.message ?? null);

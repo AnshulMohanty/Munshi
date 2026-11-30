@@ -200,6 +200,12 @@ export function appOrigin(req: Request): string {
       return new URL(env).origin;
     } catch {}
   }
+  // behind Docker or a proxy, req.url carries the server's bind address (0.0.0.0); the browser's Host header is the truth
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (host) {
+    const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : new URL(req.url).protocol.replace(":", ""));
+    return `${proto}://${host}`;
+  }
   return new URL(req.url).origin;
 }
 
