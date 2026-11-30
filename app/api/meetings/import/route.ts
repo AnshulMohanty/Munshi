@@ -2,7 +2,7 @@ import { sql } from "@/lib/server/db";
 import { getPrefs, saveCase } from "@/lib/server/cases";
 import { caseFromMeeting, intake } from "@/lib/server/intake";
 import { guard, requireUser } from "@/lib/server/session";
-import { getTranscript } from "@/lib/wispr/mcp";
+import { appOrigin, getTranscript } from "@/lib/wispr/mcp";
 import type { TranscriptLine } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     let meeting: { id: string; title: string; startedAt: string | null; language: string | null; lines: TranscriptLine[]; source: "wispr" | "upload" | "sample" };
 
     if (typeof body.wisprId === "string") {
-      const origin = process.env.APP_URL || new URL(req.url).origin;
+      const origin = appOrigin(req);
       const t = await getTranscript(user.id, origin, body.wisprId);
       if (!t.lines.length) return Response.json({ error: "empty_transcript" }, { status: 422 });
       const id = `wispr-${body.wisprId}`.slice(0, 80);

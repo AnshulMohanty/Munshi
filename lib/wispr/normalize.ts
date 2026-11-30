@@ -346,8 +346,19 @@ function scoreSearch(f: Features): number {
 const MIN_SCORE = 5;
 
 /** Pick which of the server's tools to use for each job, by name, description and parameters. */
+/** A tool is usable only if Munshi can fill every argument it requires (no folder ids, user ids…). */
+function requiredFillable(t: ToolLite): boolean {
+  const req = ((t.inputSchema as { required?: unknown } | undefined)?.required ?? []) as unknown[];
+  if (!Array.isArray(req)) return true;
+  const fillable = new Set(ROLE_KEYS.flatMap(([, ks]) => ks));
+  return req.every((r) => {
+    const n = String(r).toLowerCase().replace(/[^a-z0-9]/g, "");
+    return fillable.has(n) && !NOT_MEETING_ID.test(n);
+  });
+}
+
 export function pickTools(tools: ToolLite[]): PickedTools {
-  const scored = tools.map((t) => ({ t, f: features(t) }));
+  const scored = tools.filter(requiredFillable).map((t) => ({ t, f: features(t) }));
   const best = (score: (f: Features) => number): ToolLite | undefined => {
     let top: ToolLite | undefined;
     let topScore = MIN_SCORE - 1;
@@ -366,7 +377,8 @@ export function pickTools(tools: ToolLite[]): PickedTools {
   const meeting = best(scoreMeeting);
   const transcript = best(scoreTranscript);
   if (search) out.search = search;
-  if (list) out.list = list;
+  // calendar views, series and folders are not "your recorded meetings"
+  if (list && !/upcoming|series|calendar|folder|contact|participant|scratchpad/i.test(list.name)) out.list = list;
   if (meeting) out.meeting = meeting;
   if (transcript) out.transcript = transcript;
   return out;
