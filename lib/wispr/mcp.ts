@@ -609,6 +609,32 @@ export async function listMeetings(
     }
     if (!meetings.length && viaSearch && !q) meetings = await run({ ...start, query: "meeting" });
 
+    // Wispr search matches titles and summaries; a fresh or very short recording may have neither yet.
+    // Fall back to walking the folders, which list every recorded meeting.
+    if (!meetings.length && !q) {
+      const folders = tools.find((t) => t.name === "list_folders");
+      const inFolder = tools.find((t) => t.name === "list_folder_meetings");
+      if (folders && inFolder) {
+        try {
+          const fr = await callTool(client, folders, {});
+          const ids = extractMeetings(fr).map((f) => f.id).slice(0, 6);
+          for (const id of ids) {
+            const props = Object.keys(inFolder.inputSchema?.properties ?? {});
+            const args: Record<string, unknown> = { [props.find((k) => /folder/i.test(k)) ?? "folder_id"]: id };
+            const lim = props.find((k) => /limit|page_size|max/i.test(k));
+            if (lim) args[lim] = max;
+            try {
+              meetings.push(...extractMeetings(await callTool(client, inFolder, args)));
+            } catch {
+              // one unreadable folder shouldn't hide the rest
+            }
+          }
+        } catch {
+          // no folders: nothing more to try
+        }
+      }
+    }
+
     const unique = [...new Map(meetings.map((m) => [m.id, m])).values()];
     const filtered = q && !viaSearch ? filterMeetings(unique, q) : unique;
     return sortMeetings(filtered).slice(0, max);
