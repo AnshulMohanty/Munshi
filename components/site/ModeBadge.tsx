@@ -59,7 +59,7 @@ export function ModeBadge({ compact = false }: { compact?: boolean }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="glass-panel absolute right-0 top-11 z-50 w-[340px] rounded-2xl p-4 text-left"
+            className="tray absolute right-0 top-11 z-50 w-[340px] rounded-2xl p-4 text-left"
           >
             <p className="eyebrow mb-1">{mode === "ai" ? "AI mode" : "Offline mode"}</p>
             <p className="mb-3 text-[13px] leading-relaxed text-fg-2">

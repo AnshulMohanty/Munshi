@@ -47,7 +47,7 @@ function highlight(text: string, q: string) {
   return text.split(re).map((part, i) => (re.test(part) ? <mark key={i} className="rounded bg-brass/25 px-0.5 text-fg">{part}</mark> : part));
 }
 
-export function Ask() {
+export function Ask({ onOpenCase }: { onOpenCase?: () => void } = {}) {
   const mode = useMunshi((s) => s.mode);
   const selectCase = useMunshi((s) => s.selectCase);
   const nav = useMunshi((s) => s.nav);
@@ -85,9 +85,9 @@ export function Ask() {
   };
 
   return (
-    <div className="mx-auto max-w-[980px] px-4 pb-64 pt-8 sm:px-8">
-      <h1 className="font-display text-[clamp(32px,3.6vw,48px)] leading-none text-fg">Ask Munshi</h1>
-      <p className="mt-2 max-w-[640px] text-[14px] text-fg-3">
+    <div className="px-5 pb-8 pt-6 sm:px-8">
+      <h2 className="font-display text-[34px] leading-none text-fg">Ask Munshi</h2>
+      <p className="mt-2 max-w-[640px] text-[13.5px] text-fg-3">
         Search every meeting, case card, draft and client update in this chamber — plus the NI Act and fourteen Supreme Court judgments. By meaning, by words, and by spelling, in Hindi or English.
       </p>
 
@@ -104,6 +104,7 @@ export function Ask() {
           >
             <Search className="size-5 text-fg-3" />
             <input
+              autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Wo case jisme cheque PNB Hazratganj ka tha…"
@@ -169,6 +170,7 @@ export function Ask() {
                           onClick={() => {
                             selectCase(h.caseId!);
                             nav?.(`/app/case/${h.caseId}`);
+                            onOpenCase?.();
                           }}
                           className="mt-2 text-[12.5px] text-brass hover:text-brass-2"
                         >

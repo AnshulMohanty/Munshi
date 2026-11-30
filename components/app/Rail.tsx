@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { AudioLines, CalendarDays, FolderOpen, LayoutGrid, Search, Settings2 } from "lucide-react";
+import { AudioLines, FolderOpen, LayoutGrid, Settings2 } from "lucide-react";
 import { Mark } from "@/components/brand/Logo";
 import { useMunshi } from "@/lib/store";
 
@@ -10,9 +10,6 @@ export const NAV = [
   { href: "/app", label: "Today", icon: LayoutGrid },
   { href: "/app/cases", label: "Cases", icon: FolderOpen },
   { href: "/app/meetings", label: "Meetings", icon: AudioLines },
-  { href: "/app/diary", label: "Diary", icon: CalendarDays },
-  { href: "/app/ask", label: "Ask", icon: Search },
-  { href: "/app/settings", label: "Settings", icon: Settings2 },
 ];
 
 export function isActive(path: string, href: string) {
@@ -43,6 +40,14 @@ export function Rail() {
           );
         })}
       </nav>
+      <Link
+        href="/app/settings"
+        className={`mb-3 grid size-10 place-items-center rounded-xl transition ${isActive(path, "/app/settings") ? "bg-white/[0.07] text-fg" : "text-fg-3 hover:text-fg-2"}`}
+        aria-label="Settings"
+        title="Settings"
+      >
+        <Settings2 className="size-[18px]" strokeWidth={1.7} />
+      </Link>
       <Link
         href="/app/settings"
         className="grid size-9 place-items-center rounded-full bg-gradient-to-b from-brass/40 to-brass/10 font-mono text-[11px] text-brass-2 ring-1 ring-brass/30"

@@ -2,13 +2,15 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, AudioLines, CalendarDays, Gavel, MessageCircle } from "lucide-react";
+import { ArrowRight, AudioLines, FileText } from "lucide-react";
 import { useMunshi } from "@/lib/store";
-import { addDays, EN_WEEKDAYS, fmtShort, HI_WEEKDAYS, weekday } from "@/lib/law/dates";
+import { useUi } from "@/lib/client/ui";
+import { limitationFor } from "@/lib/derive";
+import { EN_WEEKDAYS, fmtShort, HI_WEEKDAYS, weekday } from "@/lib/law/dates";
 import { deadlineWatch } from "@/lib/client/deadlines";
+import { useMeetings } from "@/lib/client/meetings";
 import { LANG } from "@/lib/i18n/languages";
-import { LANG_LABEL } from "@/lib/types";
-import { useMeetings, importMeeting } from "@/lib/client/meetings";
+import { LANG_LABEL, type CaseFile } from "@/lib/types";
 import { cx } from "@/components/ui/bits";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -24,30 +26,42 @@ function greetingWord() {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
+/** The latest thing that happened in a case, in one line. */
+function latest(c: CaseFile, asOf: string): { line: string; at: number; next: string | null } {
+  const next = c.hearings.map((h) => h.date).filter((d) => d >= asOf).sort()[0] ?? null;
+  const events: { line: string; at: number }[] = [
+    ...c.docs.map((d) => ({ line: `${d.kind === "complaint" ? "Complaint" : d.kind === "condonation" ? "Condonation" : d.kind[0].toUpperCase() + d.kind.slice(1)} drafted`, at: d.createdAt })),
+    ...c.hearings.map((h) => ({ line: `Next date set · ${h.purpose}`, at: h.createdAt })),
+    ...c.notes.filter((n) => n.status !== "draft").map((n) => ({ line: `Client update ${n.status}`, at: n.createdAt })),
+  ];
+  const last = events.sort((a, b) => b.at - a.at)[0];
+  if (!c.imported) return { line: "Meeting ready to import", at: Date.now(), next };
+  const v = c.stage !== "filed" ? limitationFor(c, asOf).verdict : null;
+  const line = v?.state === "late" ? `Late by ${v.days} days · condonation needed` : last?.line ?? (c.stage === "filed" ? "Filed" : "Drafting");
+  return { line, at: last?.at ?? 0, next };
+}
+
 export function Today() {
   const cases = useMunshi((s) => s.cases);
   const asOf = useMunshi((s) => s.asOf);
   const user = useMunshi((s) => s.user);
   const selectCase = useMunshi((s) => s.selectCase);
   const nav = useMunshi((s) => s.nav);
-  // rendered only in the browser (after the chamber opens), so the clock is safe to read here
+  const setTranscript = useUi((s) => s.setTranscript);
   const [hello] = useState(greetingWord);
 
   const today = useMemo(() => cases.flatMap((c) => c.hearings.filter((h) => h.date === asOf).map((h) => ({ c, h }))), [cases, asOf]);
-  const week = useMemo(
+  const urgent = useMemo(() => deadlineWatch(cases, asOf).filter((w) => w.tone === "alert" || w.tone === "warn").slice(0, 4), [cases, asOf]);
+  const moving = useMemo(
     () =>
-      Array.from({ length: 7 }, (_, i) => {
-        const d = addDays(asOf, i);
-        return { d, items: cases.flatMap((c) => c.hearings.filter((h) => h.date === d).map((h) => ({ c, h }))) };
-      }),
+      cases
+        .map((c) => ({ c, ...latest(c, asOf) }))
+        .sort((a, b) => b.at - a.at || (a.next ?? "9999").localeCompare(b.next ?? "9999"))
+        .slice(0, 4),
     [cases, asOf],
   );
-  const watch = useMemo(() => deadlineWatch(cases, asOf), [cases, asOf]);
-  const urgent = watch.filter((w) => w.tone === "alert" || w.tone === "warn");
-  const waiting = cases.filter((c) => !c.imported);
   const { meetings } = useMeetings();
-  const fresh = meetings.filter((m) => !m.caseId).slice(0, 3);
-  const [importing, setImporting] = useState<string | null>(null);
+  const waiting = cases.filter((c) => !c.imported).length + meetings.filter((m) => !m.caseId).length;
 
   const open = (id: string) => {
     selectCase(id);
@@ -56,65 +70,35 @@ export function Today() {
   const name = (user?.name ?? "Adv. Anjali Mishra").replace(/^Adv\.?\s*/, "").split(" ")[0];
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pb-64 pt-8 sm:px-8">
+    <div className="mx-auto max-w-[1180px] px-4 pb-64 pt-8 sm:px-8">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}>
         <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg-3">
           {EN_WEEKDAYS[weekday(asOf)]}, {fmtShort(asOf)} · <span className="font-deva-sans normal-case tracking-normal">{HI_WEEKDAYS[weekday(asOf)]}</span>
         </p>
-        <h1 className="mt-3 font-display text-[clamp(34px,4vw,56px)] leading-[1] tracking-[-0.015em] text-fg">
+        <h1 className="mt-3 font-display text-[clamp(34px,4vw,54px)] leading-[1] tracking-[-0.015em] text-fg">
           {hello}, {name} ji.
         </h1>
-        <p className="mt-3 max-w-[640px] text-[15.5px] leading-relaxed text-fg-2">
+        <p className="mt-3 text-[15.5px] text-fg-2">
           {today.length ? `${today.length} peshi today` : "No peshi today"}
-          {urgent.length ? `, ${urgent.length} deadline${urgent.length > 1 ? "s" : ""} need you` : ""}
-          {waiting.length ? `, and ${waiting.length} meeting${waiting.length > 1 ? "s" : ""} waiting to become a case` : ""}. Just say what you need.
+          {urgent.length ? ` · ${urgent.length} deadline${urgent.length > 1 ? "s" : ""} need you` : " · every deadline is safe"}
         </p>
       </motion.div>
 
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { k: "Peshi today", v: today.length, icon: Gavel },
-          { k: "This week", v: week.reduce((n, d) => n + d.items.length, 0), icon: CalendarDays },
-          { k: "Deadlines to act on", v: urgent.length, icon: ArrowRight, hot: urgent.some((u) => u.tone === "alert") },
-          { k: "Open cases", v: cases.length, icon: AudioLines },
-        ].map((s, i) => (
-          <motion.div
-            key={s.k}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease, delay: 0.06 * i }}
-            className="slab rounded-2xl p-4"
-          >
-            <div className="flex items-center justify-between">
-              <span className="eyebrow">{s.k}</span>
-              <s.icon className={cx("size-4", s.hot ? "text-sindoor" : "text-fg-3")} strokeWidth={1.7} />
-            </div>
-            <p className={cx("mt-3 font-display text-[40px] leading-none tnum", s.hot ? "text-sindoor" : "text-fg")}>{s.v}</p>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        {/* today's peshi */}
+      <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <section className="slab rounded-2xl p-5">
-          <header className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-display text-[24px] text-fg">Today&apos;s peshi</h2>
-            <Link href="/app/diary" className="text-[12.5px] text-fg-3 hover:text-fg-2">
-              Diary →
-            </Link>
-          </header>
-          {today.length === 0 && <p className="text-[14px] text-fg-3">Nothing listed for today.</p>}
+          <h2 className="mb-3 font-display text-[24px] text-fg">Today</h2>
+          {today.length === 0 && <p className="py-2 text-[14px] text-fg-3">Nothing listed. Open the date above to see the week.</p>}
           <ul className="divide-y divide-white/[0.06]">
             {today.map(({ c, h }) => (
               <li key={h.id}>
-                <button onClick={() => open(c.id)} className="group flex w-full items-center gap-4 py-3 text-left">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-[15px]" style={{ fontFamily: LANG[c.clientLang]?.fontVar }}>
+                <button onClick={() => open(c.id)} className="group flex w-full items-center gap-3.5 py-3 text-left">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-[15px]" style={{ fontFamily: LANG[c.clientLang]?.fontVar }}>
                     {LANG[c.clientLang]?.glyph ?? "अ"}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14.5px] text-fg">{c.title}</span>
                     <span className="block truncate text-[12.5px] text-fg-3">
-                      {h.purpose} · <span className="font-deva-sans">{h.purposeHi}</span> · client speaks {LANG_LABEL[c.clientLang]}
+                      {h.purpose} · client speaks {LANG_LABEL[c.clientLang]}
                     </span>
                   </span>
                   <ArrowRight className="size-4 text-fg-3 transition group-hover:translate-x-0.5 group-hover:text-fg" />
@@ -122,20 +106,16 @@ export function Today() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-[12.5px] text-fg-3">
-            After a hearing, say <span className="text-fg-2">“Gupta case, agli tareekh 14 January, gawahi”</span> — the diary updates and the client gets a voice note.
-          </p>
         </section>
 
-        {/* deadline watch */}
         <section className="slab rounded-2xl p-5">
-          <header className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-display text-[24px] text-fg">Deadline watch</h2>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-display text-[24px] text-fg">Deadlines</h2>
             <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-fg-3">computed in code</span>
-          </header>
-          {watch.length === 0 && <p className="text-[14px] text-fg-3">Every open case is on time.</p>}
+          </div>
+          {urgent.length === 0 && <p className="py-2 text-[14px] text-fg-3">Nothing due soon.</p>}
           <ul className="space-y-2">
-            {watch.slice(0, 7).map((w) => (
+            {urgent.map((w) => (
               <li key={w.c.id}>
                 <button onClick={() => open(w.c.id)} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-left transition hover:border-white/15">
                   <span className={cx("shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.08em]", TONE[w.tone])}>{w.label}</span>
@@ -148,70 +128,56 @@ export function Today() {
         </section>
       </div>
 
-      {/* meetings */}
-      <section className="mt-4 slab rounded-2xl p-5">
-        <header className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-display text-[24px] text-fg">From Wispr Notetaker</h2>
-          <Link href="/app/meetings" className="text-[12.5px] text-fg-3 hover:text-fg-2">
-            All meetings →
+      <section className="mt-4">
+        <div className="mb-3 flex items-baseline justify-between px-1">
+          <h2 className="font-display text-[24px] text-fg">Cases in motion</h2>
+          <Link href="/app/cases" className="text-[12.5px] text-fg-3 hover:text-fg-2">
+            All cases →
           </Link>
-        </header>
-        <div className="grid gap-3 md:grid-cols-3">
-          {waiting.map((c) => (
-            <button key={c.id} onClick={() => open(c.id)} className="rounded-xl border border-brass/30 bg-brass/[0.06] p-4 text-left transition hover:border-brass/60">
-              <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-brass">
-                <span className="size-1.5 animate-pulse rounded-full bg-brass" /> Ready to import
-              </p>
-              <p className="mt-2 text-[15px] text-fg">{c.meetingTitle || c.title}</p>
-              <p className="mt-1 text-[12.5px] text-fg-3">{c.meetingWhen}</p>
-            </button>
-          ))}
-          {fresh.map((m) => (
-            <div key={m.id} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-              <p className="text-[11px] uppercase tracking-[0.12em] text-fg-3">{m.source === "wispr" ? "Wispr Notetaker" : "Sample meeting"}</p>
-              <p className="mt-2 text-[15px] text-fg">{m.title}</p>
-              <p className="mt-1 line-clamp-2 text-[12.5px] text-fg-3">{m.preview}</p>
-              <button
-                disabled={!!importing}
-                onClick={async () => {
-                  setImporting(m.id);
-                  const id = await importMeeting(m.id);
-                  setImporting(null);
-                  if (id) open(id);
-                }}
-                className="btn-ghost mt-3 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px]"
-              >
-                {importing === m.id ? "Reading the meeting…" : "Make a case"}
-              </button>
-            </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {moving.map(({ c, line, next }, i) => (
+            <motion.button
+              key={c.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease, delay: i * 0.05 }}
+              onClick={() => open(c.id)}
+              className="slab flex flex-col rounded-2xl p-4 text-left transition hover:border-white/15"
+            >
+              <span className="truncate text-[15px] text-fg">{c.title}</span>
+              <span className="mt-0.5 truncate font-deva-sans text-[12px] text-fg-3">{c.clientNameHi}</span>
+              <span className={cx("mt-4 text-[13px]", line.startsWith("Late") ? "text-sindoor" : line.startsWith("Meeting") ? "text-brass" : "text-fg-2")}>{line}</span>
+              <span className="mt-1 font-mono text-[11px] text-fg-3">{next ? `Next date ${fmtShort(next, false)}` : "No date yet"}</span>
+            </motion.button>
           ))}
         </div>
       </section>
 
-      {/* week */}
-      <section className="mt-4 slab rounded-2xl p-5">
-        <h2 className="mb-4 font-display text-[24px] text-fg">This week</h2>
-        <div className="grid grid-cols-7 gap-2">
-          {week.map(({ d, items }) => (
-            <div key={d} className={cx("min-h-[120px] rounded-xl border p-2.5", d === asOf ? "border-brass/40 bg-brass/[0.05]" : "border-white/[0.06]")}>
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-fg-3">{EN_WEEKDAYS[weekday(d)].slice(0, 3)}</p>
-              <p className="font-display text-[22px] text-fg">{Number(d.slice(8))}</p>
-              <div className="mt-1.5 space-y-1">
-                {items.slice(0, 3).map(({ c, h }) => (
-                  <button key={h.id} onClick={() => open(c.id)} className="block w-full truncate rounded-md bg-white/[0.05] px-1.5 py-1 text-left text-[11px] text-fg-2 hover:bg-white/10">
-                    {c.clientName.split(" ").slice(-1)[0]} · {h.purpose}
-                  </button>
-                ))}
-                {items.length > 3 && <p className="text-[10.5px] text-fg-3">+{items.length - 3} more</p>}
-              </div>
-            </div>
-          ))}
+      <section className="mt-4 slab flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+        <div>
+          <h2 className="font-display text-[24px] text-fg">New client meeting</h2>
+          <p className="mt-1 text-[13.5px] text-fg-3">
+            Record it on Wispr Notetaker, then bring it in — or paste a transcript.
+            {waiting > 0 && (
+              <>
+                {" "}
+                <Link href="/app/cases" className="text-brass hover:text-brass-2">
+                  {waiting} waiting in Cases →
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/app/meetings" className="btn-brass inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-medium">
+            <AudioLines className="size-4" /> Import from Wispr Notetaker
+          </Link>
+          <button onClick={() => setTranscript(true)} className="btn-ghost inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px]">
+            <FileText className="size-4" /> Add a transcript
+          </button>
         </div>
       </section>
-
-      <p className="mt-6 flex items-center gap-2 text-[12.5px] text-fg-3">
-        <MessageCircle className="size-3.5" /> Try: “Aaj kitni peshi hai?” · “Sharma case kholo” · “Gupta ka 138 ka complaint bana do”
-      </p>
     </div>
   );
 }

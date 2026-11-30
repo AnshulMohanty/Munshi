@@ -4,6 +4,39 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useInView } from "../useInView";
+import { useEffect, useState } from "react";
+
+const SPOKEN = "“Iska 138 ka complaint bana do, Lucknow CJM court, notice 14 October ko bheja tha, serve 18 ko hua…”";
+
+/** What the advocate said, typing out while the munshi's pen writes it in court Hindi. */
+function Dictation() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const start = setTimeout(() => {
+      const t = setInterval(() => setN((x) => (x >= SPOKEN.length ? (clearInterval(t), x) : x + 1)), 38);
+    }, 900);
+    return () => clearTimeout(start);
+  }, []);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.8, delay: 0.7, ease }}
+      className="glass-panel pointer-events-none absolute bottom-[72px] left-[77%] z-10 hidden w-[480px] -translate-x-1/2 rounded-2xl px-4 py-3 lg:block"
+    >
+      <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-brass">
+        <span className="bars flex h-3 items-center text-brass">
+          <span /><span /><span /><span />
+        </span>
+        Spoken via Wispr Flow <span className="text-fg-3">· written in court Hindi →</span>
+      </p>
+      <p className="mt-1.5 min-h-[44px] text-[13.5px] leading-relaxed text-fg">
+        {SPOKEN.slice(0, n)}
+        <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse bg-brass" />
+      </p>
+    </motion.div>
+  );
+}
 
 const HeroScene = dynamic(() => import("../three/HeroScene"), { ssr: false });
 
@@ -30,6 +63,7 @@ export function Hero() {
         <HeroScene active={inView} />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-desk via-desk/85 to-transparent lg:hidden" />
+      <Dictation />
 
       <div className="relative z-10 mx-auto flex h-full max-w-[1320px] flex-col justify-end px-5 pb-[12vh] pt-24 sm:px-8 lg:justify-center lg:pb-6">
         <motion.p className="ledger mb-7 max-w-[560px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.2 }}>

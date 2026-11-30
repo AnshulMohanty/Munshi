@@ -485,7 +485,7 @@ html.app-mode body {
 }
 
 .word-mask {
-  display: inline-block;
+  display: block;
   overflow: hidden;
   vertical-align: top;
   padding-bottom: 0.08em;

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { AudioLines, CheckCircle2, FileUp, Link2, Loader2, RefreshCw, Unplug } from "lucide-react";
 import { useMunshi } from "@/lib/store";
@@ -113,6 +114,21 @@ export function Meetings() {
     nav?.(`/app/case/${id}`);
   };
 
+  const pull = async (id: string) => {
+    setBusy(id);
+    try {
+      const r = await fetch("/api/meetings/pull", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wisprId: id }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message ?? d.error ?? "Could not bring it in");
+      setNote({ tone: "ok", text: "Added. It's waiting in Cases — open Cases to make it a case." });
+      void reload();
+    } catch (e) {
+      setNote({ tone: "warn", text: (e as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const make = async (id: string, wispr = false) => {
     setBusy(id);
     try {
@@ -141,7 +157,8 @@ export function Meetings() {
         const lines = parseTranscript(paste);
         const c = localCaseFromLines(title || "Uploaded meeting", lines, lang, asOf);
         addCase(c, false);
-        openCase(c.id);
+        setNote({ tone: "ok", text: "Added. It's waiting in Cases." });
+        setPaste("");
         return;
       }
       const r = await fetch("/api/meetings", {
@@ -153,7 +170,8 @@ export function Meetings() {
       if (!r.ok) throw new Error(d.error ?? "upload failed");
       setPaste("");
       setTitle("");
-      await make(d.id);
+      setNote({ tone: "ok", text: "Added. It's waiting in Cases — open Cases to make it a case." });
+      void reload();
     } catch (e) {
       setNote({ tone: "warn", text: (e as Error).message === "too_short" ? "That transcript is too short." : (e as Error).message });
     } finally {
@@ -244,8 +262,8 @@ export function Meetings() {
                         {m.participants?.length ? ` · ${m.participants.slice(0, 3).join(", ")}` : ""}
                       </p>
                     </div>
-                    <button onClick={() => make(m.id, true)} disabled={!!busy} className="btn-ghost inline-flex h-8 items-center rounded-full px-3 text-[12px]">
-                      {busy === m.id ? "Reading…" : "Make a case"}
+                    <button onClick={() => pull(m.id)} disabled={!!busy} className="btn-ghost inline-flex h-8 items-center rounded-full px-3 text-[12px]">
+                      {busy === m.id ? "Bringing in…" : "Add to Cases"}
                     </button>
                   </li>
                 ))}
@@ -307,7 +325,7 @@ export function Meetings() {
                 <FileUp className="size-4" /> File
               </button>
               <button onClick={savePaste} disabled={!paste.trim() || !!busy} className="btn-brass inline-flex h-9 items-center rounded-full px-4 text-[12.5px] font-medium">
-                {busy === "paste" ? "Reading…" : "Make a case"}
+                {busy === "paste" ? "Reading…" : "Add to Cases"}
               </button>
             </span>
           </div>
@@ -316,30 +334,37 @@ export function Meetings() {
 
       {/* stored */}
       <section className="mt-4 slab rounded-2xl p-5">
-        <h2 className="font-display text-[24px] text-fg">In this chamber</h2>
-        {loading && <div className="shimmer mt-4 h-20 rounded-xl" />}
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {meetings.map((m) => (
-            <div key={m.id} className="flex flex-col rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-fg-3">
-                {m.source === "wispr" ? "Wispr Notetaker" : m.source === "upload" ? "Uploaded" : "Notetaker sample"} · {LANG_LABEL[(m.language as LangCode) ?? "hi-IN"] ?? "Hindi"} · {m.lineCount} lines
-              </p>
-              <p className="mt-2 text-[15px] text-fg">{m.title}</p>
-              <p className="mt-1 line-clamp-3 flex-1 text-[12.5px] leading-relaxed text-fg-3">{m.preview}</p>
-              <div className="mt-3">
-                {m.caseId ? (
-                  <button onClick={() => openCase(m.caseId!)} className="inline-flex items-center gap-1.5 text-[12.5px] text-jade">
-                    <CheckCircle2 className="size-4" /> Open the case
-                  </button>
-                ) : (
-                  <button onClick={() => make(m.id)} disabled={!!busy} className="btn-ghost inline-flex h-8 items-center rounded-full px-3 text-[12px]">
-                    {busy === m.id ? "Reading the meeting…" : "Make a case"}
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-[24px] text-fg">All meetings</h2>
+          <Link href="/app/cases" className="text-[12.5px] text-brass hover:text-brass-2">
+            Make cases in Cases →
+          </Link>
         </div>
+        {loading && <div className="shimmer mt-4 h-20 rounded-xl" />}
+        <ul className="mt-3 divide-y divide-white/[0.06]">
+          {meetings.map((m) => (
+            <li key={m.id} className="flex items-center gap-4 py-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-fg-3">
+                <AudioLines className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] text-fg">{m.title}</p>
+                <p className="truncate text-[12px] text-fg-3">
+                  {m.source === "wispr" ? "Wispr Notetaker" : m.source === "upload" ? "Uploaded" : "Notetaker sample"} · {LANG_LABEL[(m.language as LangCode) ?? "hi-IN"] ?? "Hindi"} · {m.lineCount} lines
+                </p>
+              </div>
+              {m.caseId ? (
+                <button onClick={() => openCase(m.caseId!)} className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] text-jade">
+                  <CheckCircle2 className="size-4" /> Open case
+                </button>
+              ) : (
+                <Link href="/app/cases" className="shrink-0 rounded-full border border-brass/30 px-3 py-1 text-[11.5px] text-brass">
+                  Waiting in Cases
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

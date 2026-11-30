@@ -10,37 +10,41 @@ const ArchiveScene = dynamic(() => import("../three/ArchiveScene"), { ssr: false
 const BEATS: { from: number; to: number; big?: string; line: React.ReactNode; note?: string }[] = [
   {
     from: 0.03,
-    to: 0.24,
+    to: 0.22,
     big: "43,05,000",
-    line: <>cheque-bounce cases are waiting in India&apos;s courts.</>,
-    note: "Pending under Section 138, NI Act · Lok Sabha reply, Dec 2024",
+    line: <>cheque-bounce cases are stuck in India&apos;s courts.</>,
+    note: "Section 138, NI Act · Lok Sabha, Dec 2024",
   },
   {
-    from: 0.28,
-    to: 0.48,
-    big: "1,326 days",
-    line: <>is how long the average one takes.</>,
-    note: "DAKSH, access to justice survey",
+    from: 0.26,
+    to: 0.45,
+    big: "3½ years",
+    line: <>for one bounced cheque to reach an end.</>,
+    note: "Average: 1,326 days · DAKSH",
   },
   {
-    from: 0.52,
-    to: 0.7,
+    from: 0.49,
+    to: 0.68,
     line: (
       <>
-        Every one began as a <span className="serif-i text-brass">dictation</span> — to a munshi, then a typist outside the court,
-        then a re-check, page by page.
+        It still starts with a <span className="serif-i text-brass">voice.</span>
+        <br />
+        The advocate dictates. The munshi writes. A typist retypes.
       </>
     ),
+    note: "Then someone checks every page, by hand",
   },
   {
-    from: 0.73,
+    from: 0.72,
     to: 0.9,
     line: (
       <>
-        Miss one date by one day, and the case can <span className="serif-i text-sindoor">die.</span>
+        Miss one date by one day —
+        <br />
+        <span className="serif-i text-sindoor">the case is thrown out.</span>
       </>
     ),
-    note: "The complaint must be filed within one month of the cause of action — S.142(1)(b)",
+    note: "Complaint within one month of the cause of action · S.142(1)(b)",
   },
 ];
 
@@ -101,6 +105,8 @@ export function Archive() {
         <ArchiveScene active={inView} rich={rich} />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgb(11_10_10/0.75))]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#0b0a0a] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#0b0a0a] via-[#0b0a0a]/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-[70%] bg-gradient-to-r from-[#0b0a0a]/85 via-[#0b0a0a]/40 to-transparent" />
 
         <div className="absolute left-5 top-28 sm:left-8">
           <p className="ledger w-[220px]">
@@ -114,15 +120,18 @@ export function Archive() {
             ref={(n) => {
               beats.current[i] = n;
             }}
-            className="pointer-events-none absolute inset-x-0 bottom-[14vh] mx-auto max-w-[1320px] px-5 opacity-0 sm:px-8"
+            className="pointer-events-none absolute inset-x-0 bottom-[13vh] mx-auto max-w-[1320px] px-5 opacity-0 sm:px-8"
           >
+            <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-fg-3">
+              <span className="text-sindoor">0{i + 1}</span> / 04
+            </p>
             {b.big && (
-              <p className="display-xl tnum text-fg">
+              <p className="display-xl tnum text-fg [text-shadow:0_4px_40px_rgb(0_0_0/0.9)]">
                 {i === 0 ? <span ref={counter}>0</span> : b.big}
               </p>
             )}
-            <p className={`${b.big ? "mt-4 display-md text-fg-2" : "display-lg text-fg"} max-w-[880px] text-balance`}>{b.line}</p>
-            {b.note && <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">{b.note}</p>}
+            <p className={`${b.big ? "mt-3 display-md text-fg" : "display-lg text-fg"} max-w-[900px] text-balance [text-shadow:0_2px_30px_rgb(0_0_0/0.9)]`}>{b.line}</p>
+            {b.note && <p className="mt-5 font-mono text-[11.5px] uppercase tracking-[0.14em] text-fg-2">{b.note}</p>}
           </div>
         ))}
 

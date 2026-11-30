@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, ChevronDown, Loader2, Mic, MicOff, Square } from "lucide-react";
+import { ArrowUp, ChevronDown, Loader2, Mic, MicOff, Search, Square } from "lucide-react";
+import { useUi } from "@/lib/client/ui";
 import { useActiveCase, useMunshi, type FeedItem } from "@/lib/store";
 import { limitationFor } from "@/lib/derive";
 import { suggestions } from "@/lib/commands/suggest";
@@ -205,7 +206,16 @@ export function Dock() {
 
   return (
     <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3 sm:px-6 sm:pb-5">
-      <div className="tray pointer-events-auto w-full max-w-[780px] rounded-[28px] p-2">
+      <div className="tray pointer-events-auto relative w-full max-w-[780px] rounded-[28px] p-2">
+        {/* Ask Munshi: always one click away, a tab on top of the tray */}
+        <button
+          onClick={() => useUi.getState().setAsk(true)}
+          className="absolute -top-[17px] left-1/2 z-10 flex h-[34px] -translate-x-1/2 items-center gap-2 rounded-full border border-brass/40 bg-[#1c1a1f] px-4 text-[12.5px] text-fg shadow-[0_8px_30px_-8px_rgb(0_0_0/0.9),0_0_0_4px_rgb(11_11_13/0.6)] transition hover:border-brass/70 hover:text-brass-2"
+          aria-label="Ask Munshi"
+        >
+          <Search className="size-3.5 text-brass" /> Ask Munshi
+          <kbd className="rounded border border-white/15 px-1 font-mono text-[10px] text-fg-3">⌘K</kbd>
+        </button>
         {/* conversation */}
         <AnimatePresence initial={false}>
           {open && visible.length > 0 && (
@@ -219,7 +229,7 @@ export function Dock() {
               <div
                 ref={feedRef}
                 className={cx(
-                  "space-y-2.5 overflow-y-auto px-2 pb-1 pt-4 [mask-image:linear-gradient(to_bottom,transparent,black_20px)]",
+                  "space-y-2.5 overflow-y-auto px-2 pb-1 pt-6 [mask-image:linear-gradient(to_bottom,transparent,black_20px)]",
                   expanded ? "max-h-[56vh]" : "max-h-[30vh]",
                 )}
               >
@@ -281,7 +291,7 @@ export function Dock() {
 
         {/* suggestions */}
         {chips.length > 0 && !text && (
-          <div className="mb-1.5 flex gap-1.5 overflow-x-auto px-1.5 pb-0.5 pt-1 [scrollbar-width:none]">
+          <div className="mb-1.5 flex gap-1.5 overflow-x-auto px-1.5 pb-0.5 pt-5 [scrollbar-width:none]">
             {chips.slice(0, 4).map((chip) => (
               <button
                 key={chip.label}

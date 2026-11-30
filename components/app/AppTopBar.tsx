@@ -1,12 +1,12 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarClock, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { ModeBadge } from "@/components/site/ModeBadge";
+import { DiaryPopover } from "./DiaryPopover";
 import { Mark } from "@/components/brand/Logo";
 import { useActiveCase, useMunshi } from "@/lib/store";
-import { fmtLong } from "@/lib/law/dates";
 import { resetChamber } from "@/lib/client/boot";
 import { NAV, isActive } from "./Rail";
 
@@ -14,21 +14,16 @@ const TITLES: Record<string, string> = {
   "/app": "Today",
   "/app/cases": "Cases",
   "/app/meetings": "Meetings",
-  "/app/diary": "Diary",
-  "/app/ask": "Ask Munshi",
   "/app/settings": "Settings",
 };
 
 export function AppTopBar() {
   const path = usePathname();
-  const asOf = useMunshi((s) => s.asOf);
-  const setAsOf = useMunshi((s) => s.setAsOf);
   const muted = useMunshi((s) => s.muted);
   const setMuted = useMunshi((s) => s.setMuted);
   const mode = useMunshi((s) => s.mode);
   const user = useMunshi((s) => s.user);
   const c = useActiveCase();
-  const dateRef = useRef<HTMLInputElement>(null);
   const [resetting, setResetting] = useState(false);
   const onCase = path.startsWith("/app/case/");
 
@@ -54,30 +49,14 @@ export function AppTopBar() {
       </div>
 
       <nav className="flex flex-1 items-center gap-0.5 overflow-x-auto sm:flex-none md:hidden">
-        {NAV.slice(0, 5).map((n) => (
+        {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={`rounded-lg p-2 ${isActive(path, n.href) ? "bg-white/10 text-fg" : "text-fg-3"}`} aria-label={n.label}>
             <n.icon className="size-4" />
           </Link>
         ))}
       </nav>
 
-      <button
-        onClick={() => dateRef.current?.showPicker?.()}
-        className="relative hidden h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 text-[12px] text-fg-2 transition hover:border-white/20 sm:flex"
-        title="The demo's 'today'. Deadlines are counted from this date."
-      >
-        <CalendarClock className="size-3.5 text-brass" />
-        <span className="whitespace-nowrap">{fmtLong(asOf)}</span>
-        <input
-          ref={dateRef}
-          type="date"
-          value={asOf}
-          onChange={(e) => e.target.value && setAsOf(e.target.value)}
-          className="pointer-events-none absolute inset-0 opacity-0"
-          tabIndex={-1}
-          aria-label="Change today's date"
-        />
-      </button>
+      <DiaryPopover />
       <ModeBadge compact />
       <button
         onClick={() => setMuted(!muted)}
