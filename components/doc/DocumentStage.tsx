@@ -7,7 +7,6 @@ import { DOC_ORDER, renderFor } from "@/lib/derive";
 import { DOC_LABEL, paraText, type RenderedDoc } from "@/lib/templates";
 import { guardText } from "@/lib/law/sections";
 import { Paper } from "./Paper";
-import { Dock } from "../command/Dock";
 import { Tip, cx } from "../ui/bits";
 
 export function DocumentStage() {
@@ -19,6 +18,8 @@ export function DocumentStage() {
   const exportDoc = useMunshi((s) => s.exportDoc);
 
   const freshDoc = useMunshi((s) => s.freshDoc);
+  const setDocLang = useMunshi((s) => s.setDocLang);
+  const lang = c.docLang ?? "hi";
 
   const kinds = DOC_ORDER.filter((k) => c.docs.some((d) => d.kind === k));
   const kind = activeDoc && kinds.includes(activeDoc) ? activeDoc : kinds[kinds.length - 1] ?? null;
@@ -64,6 +65,17 @@ export function DocumentStage() {
         </div>
         {audit && (
           <div className="ml-auto flex items-center gap-2">
+            <div className="flex rounded-lg border border-line-2 p-0.5 text-[11.5px]" role="group" aria-label="Document language">
+              {(["hi", "en"] as const).map((l) => (
+                <button
+                  key={l}
+                  onClick={() => lang !== l && setDocLang(l)}
+                  className={cx("rounded-md px-2 py-1 transition", lang === l ? "bg-white/[0.08] text-fg" : "text-fg-3 hover:text-fg-2")}
+                >
+                  {l === "hi" ? "हिन्दी" : "English"}
+                </button>
+              ))}
+            </div>
             <Tip tip="Every section cited is checked against Munshi's verified list. Hover a citation in the document to read it.">
               <span
                 className={cx(
@@ -97,17 +109,17 @@ export function DocumentStage() {
       </div>
 
       {/* desk */}
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-14 pt-8 sm:px-8">
+      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-56 pt-8 sm:px-8">
         <AnimatePresence mode="wait">
           {doc ? (
             <motion.div
-              key={`${c.id}-${kind}`}
+              key={`${c.id}-${kind}-${lang}`}
               initial={{ opacity: 0, y: 18, rotate: -0.4 }}
               animate={{ opacity: 1, y: 0, rotate: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
-              <Paper doc={doc} fresh={fresh} changed={lastChange} />
+              <Paper doc={doc} fresh={fresh} changed={lastChange} lang={lang} />
             </motion.div>
           ) : (
             <EmptyStage key="empty" />
@@ -115,7 +127,6 @@ export function DocumentStage() {
         </AnimatePresence>
       </div>
 
-      <Dock />
     </section>
   );
 }

@@ -4,14 +4,16 @@ import { persist, createJSONStorage, type StateStorage } from "zustand/middlewar
 import { parseOffline, type PendingKind } from "./commands/offline";
 import { emptyIntent, type FieldUpdate, type Intent } from "./commands/intent";
 import { formalDelayReason } from "./commands/reason";
-import { clientUpdate, PURPOSE_HI } from "./commands/client-update";
+import { clientUpdate, needsTranslation, PURPOSE_HI } from "./commands/client-update";
 import { EXAMPLES } from "./commands/suggest";
 import { addDays, fmtHi, fmtShort, fmtSpoken, HI_WEEKDAYS, EN_WEEKDAYS, weekday, type ISODate } from "./law/dates";
 import { amountToHindiWords, formatINR } from "./law/hindi";
 import { mapOldSection } from "./law/sections";
 import { limitationFor } from "./derive";
 import { ADVOCATE, DEFAULT_AS_OF, GUPTA_IMPORTED, seedCases } from "./seed";
-import { FIELD_META, LANG_LABEL, type CaseFile, type DocKind, type FieldKey } from "./types";
+import { chamberCases } from "./seed/chamber";
+import { DOC_LABEL } from "./templates";
+import { FIELD_META, FIELDS, LANG_LABEL, type CaseFile, type DocKind, type DocLang, type Facts, type FieldKey } from "./types";
 import { speak, stopSpeaking } from "./voice/speak";
 
 /* ------------------------------------------------------------------ types */
@@ -64,7 +66,21 @@ export interface Integrations {
   checked: boolean;
 }
 
+export interface ChamberUser {
+  id: string;
+  name: string;
+  nameHi: string | null;
+  kind: "demo" | "advocate";
+  email: string | null;
+}
+
 interface State {
+  /** remote: cases live in Postgres; local: browser only (no database reachable) */
+  mode: "remote" | "local";
+  ready: boolean;
+  user: ChamberUser | null;
+  nav: ((path: string) => void) | null;
+  autoSend: boolean;
   asOf: ISODate;
   cases: CaseFile[];
   activeId: string;
@@ -81,13 +97,18 @@ interface State {
   phone: { open: boolean; caseId: string | null; noteId: string | null; autoplay: number };
   focusField: FieldKey | null;
 
+  hydrate: (p: { mode: "remote" | "local"; cases: CaseFile[]; asOf?: ISODate; user?: ChamberUser | null }) => void;
+  setNav: (fn: ((path: string) => void) | null) => void;
+  setAutoSend: (v: boolean) => void;
+  setDocLang: (lang: DocLang) => void;
+  addCase: (c: CaseFile, open?: boolean) => void;
   setAsOf: (d: ISODate) => void;
   selectCase: (id: string) => void;
   setActiveDoc: (k: DocKind) => void;
   setIntegrations: (i: Partial<Integrations>) => void;
   setMuted: (m: boolean) => void;
   setFocusField: (f: FieldKey | null) => void;
-  importMeeting: () => void;
+  importMeeting: (caseId?: string) => void;
   submit: (text: string, via?: FeedItem["via"]) => Promise<void>;
   exportDoc: (format: "docx" | "pdf") => Promise<void>;
   openPhone: (caseId: string, noteId: string) => void;
@@ -199,23 +220,43 @@ const memoryStorage = (() => {
   return safe;
 })();
 
+function greeting(cases: CaseFile[], user: ChamberUser | null) {
+  const first = (user?.name || "Anjali").replace(/^Adv\.?\s*/, "").split(/\s+/)[0];
+  const waiting = cases.find((c) => !c.imported && (c.extracted || c.id === "gupta"));
+  if (waiting) {
+    return {
+      feed: [
+        {
+          id: "hello",
+          role: "munshi" as const,
+          text: `Namaste ${first} ji. ${waiting.clientName} ki client meeting Wispr Notetaker se aa gayi hai. Import kar doon?`,
+          tone: "info" as const,
+          card: { type: "action" as const, label: "Import meeting", action: "import" as const },
+          at: 0,
+        },
+      ],
+      pending: { kind: "confirm" as PendingKind, action: "import" as const, caseId: waiting.id, feedId: "hello" } as Pending | null,
+      activeId: waiting.id,
+    };
+  }
+  return {
+    feed: [{ id: "hello", role: "munshi" as const, text: `Namaste ${first} ji. Aaj kya karna hai? Case ka naam boliye ya kaam bataiye.`, tone: "info" as const, at: 0 }],
+    pending: null as Pending | null,
+    activeId: cases[0]?.id ?? "",
+  };
+}
+
 function initial() {
   return {
+    mode: "local" as "remote" | "local",
+    ready: false,
+    user: null as ChamberUser | null,
     asOf: DEFAULT_AS_OF,
-    cases: seedCases(),
-    activeId: "gupta",
+    cases: [] as CaseFile[],
+    activeId: "",
     activeDoc: null as DocKind | null,
-    feed: [
-      {
-        id: "hello",
-        role: "munshi" as const,
-        text: "Namaste Anjali ji. Ramesh Gupta ki client meeting Wispr Notetaker se aa gayi hai. Import kar doon?",
-        tone: "info" as const,
-        card: { type: "action" as const, label: "Import meeting", action: "import" as const },
-        at: 0,
-      },
-    ],
-    pending: { kind: "confirm" as PendingKind, action: "import" as const, caseId: "gupta", feedId: "hello" } as Pending | null,
+    feed: [] as FeedItem[],
+    pending: null as Pending | null,
     busy: false,
     importing: null,
     lastChange: null,
@@ -227,12 +268,17 @@ function initial() {
   };
 }
 
+/** The browser-only chamber, used when no database is reachable. */
+export function localChamber(): CaseFile[] {
+  return [...seedCases().map((c) => (c.id === "gupta" ? { ...c, extracted: GUPTA_IMPORTED } : c)), ...chamberCases()];
+}
+
 /* ----------------------------------------------------------------- store */
 
 export const useMunshi = create<State>()(
   persist(
     (set, get) => {
-      const active = () => get().cases.find((c) => c.id === get().activeId)!;
+      const active = () => get().cases.find((c) => c.id === get().activeId) ?? get().cases[0];
 
       const patchCase = (id: string, fn: (c: CaseFile) => CaseFile) =>
         set((s) => ({ cases: s.cases.map((c) => (c.id === id ? fn(c) : c)) }));
@@ -352,6 +398,24 @@ export const useMunshi = create<State>()(
         return get().cases.filter((c) => c.aliases.some((a) => a.toLowerCase() === r) || c.title.toLowerCase().includes(r));
       };
 
+      /** With an AI key, a client whose language has no offline template gets the update translated. */
+      const translateNote = (caseId: string, noteId: string) => {
+        const c = get().cases.find((x) => x.id === caseId);
+        const note = c?.notes.find((n) => n.id === noteId);
+        if (!c || !note || !get().integrations.ai || !needsTranslation(c.clientLang)) return;
+        fetch("/api/ai/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: note.text, lang: c.clientLang }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: { text?: string } | null) => {
+            if (!d?.text) return;
+            patchCase(caseId, (x) => ({ ...x, notes: x.notes.map((n) => (n.id === noteId ? { ...n, text: d.text!, lang: x.clientLang } : n)) }));
+          })
+          .catch(() => {});
+      };
+
       const addHearing = (caseId: string, date: ISODate, purpose: string) => {
         const h = { id: uid(), date, purpose, purposeHi: PURPOSE_HI[purpose] ?? "सुनवाई", createdAt: Date.now() };
         const c = get().cases.find((x) => x.id === caseId)!;
@@ -366,6 +430,7 @@ export const useMunshi = create<State>()(
           { tone: "info", card: { type: "note", caseId, noteId: note.id } },
         );
         set({ pending: { kind: "send_note", caseId, noteId: note.id, feedId: id } });
+        translateNote(caseId, note.id);
       };
 
       const run = async (intent: Intent) => {
@@ -413,21 +478,34 @@ export const useMunshi = create<State>()(
                 ...x,
                 notes: x.notes.map((n) => (n.id === noteId ? { ...n, status: "sent", channel: wa ? "whatsapp" : "preview" } : n)),
               }));
-              say(
-                wa
-                  ? `Bhej diya. ${target.clientName} ko WhatsApp par voice note chala gaya.`
-                  : `Bhej diya. ${target.clientName} ke phone par voice note (preview). WhatsApp key lagne par asli message jayega.`,
-                null,
-                { tone: "ok" },
-              );
               get().openPhone(caseId, noteId);
-              if (wa) {
-                fetch("/api/whatsapp", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ to: target.clientPhone, text: note.text, lang: note.lang }),
-                }).catch(() => {});
+              if (!wa) {
+                say(
+                  `Bhej diya — ${target.clientName} ke phone par voice note (preview). WhatsApp jodne par asli message jayega.`,
+                  null,
+                  { tone: "ok" },
+                );
+                return;
               }
+              say(`${target.clientName} ko WhatsApp par bhej raha hoon…`, null, { tone: "info" });
+              fetch("/api/whatsapp/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ caseId, noteId, to: target.clientPhone, text: note.text, lang: note.lang, title: target.title }),
+              })
+                .then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }))
+                .then(({ ok, d }) => {
+                  if (ok && d.ok) {
+                    say(
+                      `WhatsApp par chala gaya: text${d.voice ? " aur voice note" : ""}, ${d.to ? `+${d.to}` : target.clientName} ko.`,
+                      "व्हाट्सऐप पर भेज दिया।",
+                      { tone: "ok" },
+                    );
+                  } else {
+                    say(`WhatsApp ne mana kiya: ${d.message ?? "error"}. ${d.hint ?? ""}`.trim(), null, { tone: "warn" });
+                  }
+                })
+                .catch(() => say("WhatsApp tak nahi pahuncha. Internet dekhiye.", null, { tone: "warn" }));
               return;
             }
             say("Theek hai. Ab bataiye.", null);
@@ -488,8 +566,8 @@ export const useMunshi = create<State>()(
             }));
             set({ activeDoc: kind });
             markFresh(c.id, kind);
-            const label = kind === "complaint" ? "Complaint" : kind === "notice" ? "Legal notice" : "Condonation application";
-            const labelHi = kind === "complaint" ? "परिवाद" : kind === "notice" ? "विधिक नोटिस" : "विलंब क्षमा प्रार्थना पत्र";
+            const label = DOC_LABEL[kind].en;
+            const labelHi = DOC_LABEL[kind].hi;
             const toCheck = intent.updates.filter(needsReadback);
             if (toCheck.length) {
               const sp = spokenUpdates(toCheck);
@@ -594,12 +672,16 @@ export const useMunshi = create<State>()(
               const saved = p.intent;
               resolvePending();
               if (saved?.type === "add_hearing" && saved.date) addHearing(pick.id, saved.date, saved.purpose ?? "Hearing");
-              else set({ activeId: pick.id, activeDoc: null });
+              else {
+                set({ activeId: pick.id, activeDoc: null });
+                get().nav?.(`/app/case/${pick.id}`);
+              }
               return;
             }
             const m = findCases(ref);
             if (m.length === 1) {
               set({ activeId: m[0].id, activeDoc: m[0].docs[0]?.kind ?? null });
+              get().nav?.(`/app/case/${m[0].id}`);
               say(`${m[0].title} khol diya.`, null);
             } else if (m.length > 1) {
               const options = m.map((x) => ({ id: x.id, label: x.clientName, sub: x.title }));
@@ -696,9 +778,41 @@ export const useMunshi = create<State>()(
 
       return {
         ...initial(),
+        nav: null,
+        autoSend: true,
         integrations: { ai: false, tts: false, whatsapp: false, checked: false },
 
-        setAsOf: (d) => set({ asOf: d }),
+        hydrate: ({ mode, cases, asOf, user }) => {
+          const prev = get();
+          const keepActive = cases.some((c) => c.id === prev.activeId) ? prev.activeId : null;
+          const g = greeting(cases, user ?? null);
+          set({
+            mode,
+            ready: true,
+            user: user ?? null,
+            cases,
+            asOf: asOf ?? prev.asOf ?? DEFAULT_AS_OF,
+            ...(prev.feed.length && keepActive ? { activeId: keepActive } : g),
+          });
+        },
+        setNav: (fn) => set({ nav: fn }),
+        setAutoSend: (v) => set({ autoSend: v }),
+        setDocLang: (lang) => {
+          const c = active();
+          if (!c) return;
+          patchCase(c.id, (x) => ({ ...x, docLang: lang }));
+          say(lang === "en" ? "Ab documents English mein." : "अब दस्तावेज़ हिन्दी में।", null, { tone: "ok" });
+        },
+        addCase: (c, open = true) => {
+          set((s) => ({ cases: s.cases.some((x) => x.id === c.id) ? s.cases.map((x) => (x.id === c.id ? c : x)) : [...s.cases, c] }));
+          if (open) get().selectCase(c.id);
+        },
+        setAsOf: (d) => {
+          set({ asOf: d });
+          if (get().mode === "remote") {
+            fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ asOf: d }) }).catch(() => {});
+          }
+        },
         selectCase: (id) => {
           if (id === get().activeId) return;
           const c = get().cases.find((x) => x.id === id);
@@ -723,27 +837,36 @@ export const useMunshi = create<State>()(
         setFocusField: (f) => set({ focusField: f }),
         say,
 
-        importMeeting: () => {
-          const c = active();
-          if (c.imported || get().importing) return;
+        importMeeting: (caseId) => {
+          const c = caseId ? get().cases.find((x) => x.id === caseId) : active();
+          if (!c || c.imported || get().importing) return;
+          if (caseId && get().activeId !== caseId) set({ activeId: caseId });
           if (get().pending?.action === "import") resolvePending();
+          const source: Partial<Facts> = c.extracted ?? (c.id === "gupta" ? GUPTA_IMPORTED : {});
+          const order = [...IMPORT_ORDER, ...FIELDS.map((f) => f.key).filter((k) => !IMPORT_ORDER.includes(k))].filter((k) => source[k]?.value);
           set({ importing: c.id });
-          IMPORT_ORDER.forEach((field, i) => {
+          order.forEach((field, i) => {
             setTimeout(() => {
-              patchCase(c.id, (x) => ({ ...x, facts: { ...x.facts, [field]: { ...GUPTA_IMPORTED[field], changedAt: Date.now() } } }));
+              patchCase(c.id, (x) => ({ ...x, facts: { ...x.facts, [field]: { ...source[field]!, changedAt: Date.now() } } }));
               flash([field]);
             }, 140 + i * 110);
           });
           setTimeout(() => {
-            patchCase(c.id, (x) => ({ ...x, imported: true, facts: { ...GUPTA_IMPORTED, ...x.facts } }));
+            patchCase(c.id, (x) => ({ ...x, imported: true, extracted: undefined, facts: { ...x.facts, ...(source as Facts), ...pickSet(x.facts) } }));
             set({ importing: null });
+            const after = get().cases.find((x) => x.id === c.id)!;
+            const lim = limitationFor(after, get().asOf);
+            const unsure = order.filter((k) => source[k]?.confidence === "low");
+            const q = lim.missing[0];
             const id = say(
-              `Meeting se ${IMPORT_ORDER.length} tathya nikale, har ek ke saath client ki line. Notice ki tareekh client ko pakki yaad nahi thi, use peela kar diya hai. Notice kis din serve hua? Tracking report dekh kar bata dijiye.`,
-              "मीटिंग से अठारह तथ्य निकाले। नोटिस कब तामील हुआ? ट्रैकिंग रिपोर्ट देखकर बता दीजिए।",
+              `Meeting se ${order.length} tathya nikale, har ek ke saath client ki line.${
+                unsure.length ? ` ${unsure.map((k) => FIELD_META[k].label.toLowerCase()).join(", ")} client ko pakka yaad nahi tha — use peela kar diya hai.` : ""
+              }${q ? ` ${q.askHi}` : ""}`,
+              `मीटिंग से ${order.length} तथ्य निकाले।${q ? " " + q.askHi : ""}`,
               { tone: "info" },
             );
-            set({ pending: { kind: "field", field: "noticeServedDate", caseId: c.id, feedId: id } });
-          }, 260 + IMPORT_ORDER.length * 110);
+            if (q) set({ pending: { kind: "field", field: q.field, caseId: c.id, feedId: id } });
+          }, 260 + order.length * 110);
         },
 
         submit: async (raw, via = "typed") => {
@@ -799,7 +922,11 @@ export const useMunshi = create<State>()(
           }
           const { downloadDocx } = await import("./export/docx");
           await downloadDocx(c, kind, get().asOf);
-          say("Word file download ho gayi. Court format, A4, Hindi font.", "वर्ड फ़ाइल डाउनलोड हो गई।", { tone: "ok" });
+          say(
+            `Word file download ho gayi. Court format, A4, ${c.docLang === "en" ? "English" : "Hindi"} font.`,
+            "वर्ड फ़ाइल डाउनलोड हो गई।",
+            { tone: "ok" },
+          );
         },
 
         openPhone: (caseId, noteId) => set((s) => ({ phone: { open: true, caseId, noteId, autoplay: s.phone.autoplay + 1 } })),
@@ -809,22 +936,29 @@ export const useMunshi = create<State>()(
 
         reset: () => {
           stopSpeaking();
-          set({ ...initial() });
+          const { mode, user, nav, integrations, muted, autoSend } = get();
+          set({ ...initial(), mode, user, nav, integrations, muted, autoSend, ready: false });
         },
       };
     },
     {
-      name: "munshi-v1",
-      version: 1,
+      name: "munshi-v2",
+      version: 2,
       storage: createJSONStorage(() => memoryStorage),
-      partialize: (s) => ({
-        asOf: s.asOf, cases: s.cases, activeId: s.activeId, activeDoc: s.activeDoc,
-        feed: s.feed, pending: s.pending, muted: s.muted,
-      }),
+      // with a database the server owns the cases; only preferences stay in the browser
+      partialize: (s) =>
+        s.mode === "local"
+          ? { mode: s.mode, asOf: s.asOf, cases: s.cases, activeId: s.activeId, activeDoc: s.activeDoc, feed: s.feed, pending: s.pending, muted: s.muted, autoSend: s.autoSend }
+          : { muted: s.muted, autoSend: s.autoSend },
     },
   ),
 );
 
 export function useActiveCase(): CaseFile {
   return useMunshi((s) => s.cases.find((c) => c.id === s.activeId) ?? s.cases[0]);
+}
+
+/** Facts the advocate already set by hand win over imported ones. */
+function pickSet(f: Facts): Partial<Facts> {
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v?.value && v.evidence?.quote === "Dictated by advocate")) as Partial<Facts>;
 }

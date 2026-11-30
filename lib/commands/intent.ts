@@ -20,7 +20,7 @@ export const INTENT_TYPES = [
  */
 export const IntentSchema = z.object({
   type: z.enum(INTENT_TYPES),
-  doc: z.enum(["complaint", "condonation", "notice"]).nullable(),
+  doc: z.enum(["complaint", "condonation", "notice", "interim", "affidavit", "vakalatnama"]).nullable(),
   updates: z.array(
     z.object({
       field: z.enum(FIELD_KEYS),

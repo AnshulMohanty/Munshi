@@ -127,7 +127,7 @@ function MeetingCard() {
       </div>
       <Waveform active={busy} />
       <button
-        onClick={importMeeting}
+        onClick={() => importMeeting()}
         disabled={busy}
         className="group mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-brass px-3 py-2 text-[13px] font-medium text-[#24190a] shadow-[0_8px_24px_-10px_rgb(214_173_98/0.8)] transition hover:bg-brass-2 disabled:opacity-80"
       >
@@ -170,6 +170,7 @@ function valueView(meta: FieldMeta, v: string) {
 
 function FactRow({ meta, fact, onSource }: { meta: FieldMeta; fact: Fact; onSource: () => void }) {
   const lastChange = useMunshi((s) => s.lastChange);
+  const imported = useActiveCase().imported;
   const fresh = !!lastChange && lastChange.fields.includes(meta.key);
   const low = fact.value && fact.confidence === "low";
   const view = fact.value ? valueView(meta, fact.value) : null;
@@ -219,7 +220,11 @@ function FactRow({ meta, fact, onSource }: { meta: FieldMeta; fact: Fact; onSour
             </motion.div>
           ) : (
             <motion.div key="empty" className="pt-0.5">
-              <span className="inline-block h-[11px] w-16 rounded bg-white/[0.04]" />
+              {imported ? (
+                <span className="text-[11.5px] text-fg-3/80">— not said yet</span>
+              ) : (
+                <span className="inline-block h-[11px] w-16 rounded bg-white/[0.04]" />
+              )}
             </motion.div>
           )}
         </AnimatePresence>

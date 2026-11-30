@@ -25,4 +25,4 @@ export function renderFor(c: CaseFile, kind: DocKind, asOf: ISODate): RenderedDo
   return renderDoc(kind, { c, lim: limitationFor(c, asOf), asOf: filing, advocate: ADVOCATE });
 }
 
-export const DOC_ORDER: DocKind[] = ["notice", "complaint", "condonation"];
+export { DOC_ORDER } from "./templates";

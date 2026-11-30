@@ -1,8 +1,11 @@
 import type { ISODate } from "./law/dates";
 
+/** The 22 languages of the Eighth Schedule, plus English. Odia keeps Sarvam's "od-IN". */
 export type LangCode =
   | "hi-IN" | "bn-IN" | "mr-IN" | "en-IN" | "ta-IN" | "te-IN"
-  | "gu-IN" | "kn-IN" | "ml-IN" | "pa-IN" | "od-IN";
+  | "gu-IN" | "kn-IN" | "ml-IN" | "pa-IN" | "od-IN"
+  | "ur-IN" | "as-IN" | "ne-IN" | "sa-IN" | "mai-IN" | "kok-IN"
+  | "doi-IN" | "brx-IN" | "ks-IN" | "sd-IN" | "mni-IN" | "sat-IN";
 
 export const LANG_LABEL: Record<LangCode, string> = {
   "hi-IN": "Hindi",
@@ -16,6 +19,18 @@ export const LANG_LABEL: Record<LangCode, string> = {
   "ml-IN": "Malayalam",
   "pa-IN": "Punjabi",
   "od-IN": "Odia",
+  "ur-IN": "Urdu",
+  "as-IN": "Assamese",
+  "ne-IN": "Nepali",
+  "sa-IN": "Sanskrit",
+  "mai-IN": "Maithili",
+  "kok-IN": "Konkani",
+  "doi-IN": "Dogri",
+  "brx-IN": "Bodo",
+  "ks-IN": "Kashmiri",
+  "sd-IN": "Sindhi",
+  "mni-IN": "Manipuri",
+  "sat-IN": "Santali",
 };
 
 export type FieldKey =
@@ -84,7 +99,8 @@ export type Facts = Record<FieldKey, Fact>;
 
 export interface TranscriptLine {
   at: string;
-  speaker: "Advocate" | "Client";
+  /** "Advocate" / "Client" for our own meetings; any name for imported ones */
+  speaker: string;
   text: string;
 }
 
@@ -96,7 +112,12 @@ export interface Hearing {
   createdAt: number;
 }
 
-export type DocKind = "complaint" | "condonation" | "notice";
+export type DocKind =
+  | "notice" | "complaint" | "condonation"
+  | "interim" | "affidavit" | "vakalatnama";
+
+/** Language a court document is drafted in. */
+export type DocLang = "hi" | "en";
 
 export interface DraftDoc {
   kind: DocKind;
@@ -133,6 +154,13 @@ export interface CaseFile {
   meetingWhen: string;
   docs: DraftDoc[];
   hearings: Hearing[];
-  delayReason?: { said: string; hi: string };
+  delayReason?: { said: string; hi: string; en?: string };
   notes: ClientNote[];
+  /** language the court documents are drafted in (default Hindi) */
+  docLang?: DocLang;
+  /** facts pulled from the meeting, waiting for the advocate to import them */
+  extracted?: Partial<Facts>;
+  /** where the case came from */
+  source?: "demo" | "wispr" | "upload" | "manual";
+  updatedAt?: number;
 }

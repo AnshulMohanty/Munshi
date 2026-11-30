@@ -10,9 +10,10 @@ interface Props {
   doc: RenderedDoc;
   fresh: boolean;
   changed: { fields: FieldKey[]; at: number } | null;
+  lang?: "hi" | "en";
 }
 
-export function Paper({ doc, fresh, changed }: Props) {
+export function Paper({ doc, fresh, changed, lang = "hi" }: Props) {
   const recent = changed;
   return (
     <article className="paper print-area mx-auto w-full max-w-[800px] px-[clamp(28px,7%,84px)] pb-24 pl-[clamp(56px,11%,104px)] pt-14">
@@ -20,7 +21,7 @@ export function Paper({ doc, fresh, changed }: Props) {
         <span>Draft · for advocate&apos;s approval</span>
         <span>{doc.titleEn}</span>
       </div>
-      <div className="deva">
+      <div className={lang === "en" ? "latin" : "deva"}>
         {doc.paras.map((p, i) => (
           <motion.div
             key={p.id}
