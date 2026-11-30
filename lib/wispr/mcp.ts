@@ -653,6 +653,22 @@ export interface WisprTranscript {
 }
 
 /** One meeting's details and full transcript, following Wispr's portions/cursors up to 20 calls. */
+/** Switch on whatever "include the transcript / full content" option the meeting tool offers. */
+function withTranscriptFlags(tool: ToolLite, args: Record<string, unknown>): Record<string, unknown> {
+  const props = (tool.inputSchema?.properties ?? {}) as Record<string, { type?: string | string[]; enum?: unknown[]; items?: { enum?: unknown[] } }>;
+  const out = { ...args };
+  for (const [name, p] of Object.entries(props)) {
+    if (name in out) continue;
+    const type = Array.isArray(p.type) ? p.type.find((t) => t !== "null") : p.type;
+    const wantsTranscript = (v: unknown) => /transcript|segments|utterance|full/i.test(String(v));
+    if (type === "boolean" && /transcript|segment|utterance|full|content|detail|text/i.test(name)) out[name] = true;
+    else if (Array.isArray(p.enum) && p.enum.some(wantsTranscript)) out[name] = p.enum.find(wantsTranscript);
+    else if (type === "array" && p.items?.enum?.some(wantsTranscript)) out[name] = p.items.enum.filter((v) => wantsTranscript(v) || /summary|notes|participants/i.test(String(v)));
+    else if (/^(include|fields|sections|expand|parts|with)$/i.test(name)) out[name] = type === "array" ? ["transcript"] : "transcript";
+  }
+  return out;
+}
+
 export async function getTranscript(userId: string, origin: string, meetingId: string): Promise<WisprTranscript> {
   return withWispr(
     userId,
@@ -688,7 +704,8 @@ export async function getTranscript(userId: string, origin: string, meetingId: s
           warning = "Wispr was slow, so only part of the transcript was imported. Import again to get the rest.";
           break;
         }
-        const args = buildArgs(tTool, intent);
+        const args = withTranscriptFlags(tTool, buildArgs(tTool, intent));
+        if (i === 0) console.warn("[munshi] wispr transcript call", tTool.name, JSON.stringify(tTool.inputSchema ?? {}).slice(0, 1500), "args", JSON.stringify(args));
         const key = JSON.stringify(args);
         if (seenArgs.has(key)) break;
         seenArgs.add(key);
@@ -738,6 +755,10 @@ export async function getTranscript(userId: string, origin: string, meetingId: s
       if (!meeting.title) meeting.title = "Wispr meeting";
 
       const { lines, raw } = extractTranscript(...results);
+      if (!lines.length) {
+        const sample = JSON.stringify(first ?? null);
+        console.warn("[munshi] wispr returned no transcript lines; reply starts:", sample.slice(0, 2500));
+      }
       const out: WisprTranscript = { meeting, lines, portions: results.length };
       if (raw) out.raw = raw;
       if (partial) out.partial = true;
