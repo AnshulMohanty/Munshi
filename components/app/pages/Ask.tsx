@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, FileText, Gavel, Loader2, MessageSquareQuote, Sca
 import { useMunshi } from "@/lib/store";
 import { useServiceStatus } from "@/lib/client/status";
 import { cx } from "@/components/ui/bits";
+import { SelfHostCard } from "../SelfHost";
 
 interface Hit {
   id: string;
@@ -47,7 +48,7 @@ function highlight(text: string, q: string) {
   return text.split(re).map((part, i) => (re.test(part) ? <mark key={i} className="rounded bg-brass/25 px-0.5 text-fg">{part}</mark> : part));
 }
 
-export function Ask({ onOpenCase }: { onOpenCase?: () => void } = {}) {
+export function Ask({ onOpenCase, compact = false }: { onOpenCase?: () => void; compact?: boolean } = {}) {
   const mode = useMunshi((s) => s.mode);
   const selectCase = useMunshi((s) => s.selectCase);
   const nav = useMunshi((s) => s.nav);
@@ -85,14 +86,25 @@ export function Ask({ onOpenCase }: { onOpenCase?: () => void } = {}) {
   };
 
   return (
-    <div className="px-5 pb-8 pt-6 sm:px-8">
-      <h2 className="font-display text-[34px] leading-none text-fg">Ask Munshi</h2>
-      <p className="mt-2 max-w-[640px] text-[13.5px] text-fg-3">
-        Search every meeting, case card, draft and client update in this chamber — plus the NI Act and fourteen Supreme Court judgments. By meaning, by words, and by spelling, in Hindi or English.
-      </p>
+    <div className={compact ? "px-4 pb-5 pt-4 sm:px-5" : "px-5 pb-8 pt-6 sm:px-8"}>
+      {compact ? (
+        <p className="text-[13px] text-fg-3">Every meeting, case card, draft and client update — plus the NI Act and 14 Supreme Court judgments. By meaning, words or spelling.</p>
+      ) : (
+        <>
+          <h2 className="font-display text-[34px] leading-none text-fg">Ask Munshi</h2>
+          <p className="mt-2 max-w-[640px] text-[13.5px] text-fg-3">
+            Search every meeting, case card, draft and client update in this chamber — plus the NI Act and fourteen Supreme Court judgments. By meaning, by words, and by spelling, in Hindi or English.
+          </p>
+        </>
+      )}
 
       {mode === "local" ? (
-        <p className="mt-8 rounded-xl border border-saffron/30 bg-saffron/10 px-4 py-3 text-[13.5px] text-saffron">Search runs on the database. Start Munshi with docker compose to use it.</p>
+        <div className={compact ? "mt-4" : "mt-6"}>
+          <SelfHostCard
+            title="Search every file on your machine"
+            why="Ask Munshi searches meetings, drafts, the NI Act and 14 judgments with a search model that runs next to Postgres. This public demo has no database, so search runs on your own copy."
+          />
+        </div>
       ) : (
         <>
           <form
@@ -100,7 +112,7 @@ export function Ask({ onOpenCase }: { onOpenCase?: () => void } = {}) {
               e.preventDefault();
               void run(q);
             }}
-            className="glass-bar mt-7 flex items-center gap-3 rounded-2xl px-4 py-2"
+            className={cx("glass-bar flex items-center gap-3 rounded-2xl px-4 py-2", compact ? "mt-4" : "mt-7")}
           >
             <Search className="size-5 text-fg-3" />
             <input

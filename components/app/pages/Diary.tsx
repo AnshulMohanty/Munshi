@@ -23,7 +23,7 @@ export function Diary() {
   const tomorrow = addDays(asOf, 1);
 
   return (
-    <div className="mx-auto max-w-[980px] px-4 pb-64 pt-8 sm:px-8">
+    <div className="mx-auto max-w-[980px] px-4 pb-32 pt-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[clamp(32px,3.6vw,48px)] leading-none text-fg">Diary</h1>

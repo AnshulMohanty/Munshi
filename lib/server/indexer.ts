@@ -1,4 +1,5 @@
 import "server-only";
+import type postgres from "postgres";
 import { sql, vec } from "./db";
 import { embed, embedStatus } from "./embed";
 import { renderFor } from "../derive";
@@ -111,11 +112,32 @@ function keysFor(ch: ChunkIn, extra: string[] = []): string {
   return [searchKey(`${ch.title} ${ch.body}`), ...extra.map(searchKey)].join(" ").slice(0, 4000);
 }
 
+type Tx = postgres.TransactionSql;
+
+/**
+ * Run a transaction that rewrites a chamber's passages. A per-chamber advisory lock keeps a reset and a
+ * reindex (or two quick saves) from deleting the same rows in different orders and deadlocking;
+ * a deadlock that still happens is retried.
+ */
+export async function withChamberLock(userId: string, fn: (tx: Tx) => Promise<void>): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await sql.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(hashtext(${"chunks:" + userId}))`;
+        await fn(tx);
+      });
+      return;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "40P01" || attempt >= 2) throw e;
+    }
+  }
+}
+
 /** Replace a case's passages. Keywords work at once; vectors are filled in by the background embedder. */
 export async function reindexCase(userId: string, c: CaseFile, asOf: ISODate): Promise<void> {
   const chunks = chunksForCase(c, asOf);
   const aliases = [c.clientName, c.clientNameHi, ...c.aliases];
-  await sql.begin(async (tx) => {
+  await withChamberLock(userId, async (tx) => {
     await tx`delete from chunks where user_id = ${userId} and case_id = ${c.id}`;
     if (!chunks.length) return;
     const rows = chunks.map((ch) => ({
@@ -172,11 +194,10 @@ export function kickEmbedder(): void {
         if (!rows.length) break;
         const vecs = await embed(rows.map((r) => `${r.title}\n${r.body}`), "passage");
         if (!vecs) break; // model unavailable: keyword search keeps working
-        await sql.begin(async (tx) => {
-          for (let i = 0; i < rows.length; i++) {
-            await tx`update chunks set embedding = ${vec(vecs[i])}::vector where id = ${rows[i].id}`;
-          }
-        });
+        // one row per statement: never holds more than one row lock, so it can't deadlock with a reindex
+        for (let i = 0; i < rows.length; i++) {
+          await sql`update chunks set embedding = ${vec(vecs[i])}::vector where id = ${rows[i].id}`;
+        }
       }
     } catch (e) {
       console.warn("[munshi] embedder stopped:", (e as Error).message);

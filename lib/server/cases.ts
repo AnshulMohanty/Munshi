@@ -3,7 +3,7 @@ import { randomUUID, scryptSync, randomBytes, timingSafeEqual } from "node:crypt
 import { sql } from "./db";
 import { ensureSchema } from "./migrate";
 import { kvGet, kvSet } from "./kv";
-import { ensureLibraryIndexed, reindexCase } from "./indexer";
+import { ensureLibraryIndexed, reindexCase, withChamberLock } from "./indexer";
 import { limitationFor } from "../derive";
 import { ADVOCATE, DEFAULT_AS_OF, GUPTA_IMPORTED, seedCases } from "../seed";
 import { chamberCases } from "../seed/chamber";
@@ -201,7 +201,7 @@ export async function createDemoChamber(): Promise<string> {
 }
 
 export async function resetChamber(userId: string): Promise<void> {
-  await sql.begin(async (tx) => {
+  await withChamberLock(userId, async (tx) => {
     await tx`delete from chunks where user_id = ${userId}`;
     await tx`delete from cases where user_id = ${userId}`;
     await tx`delete from case_events where user_id = ${userId}`;

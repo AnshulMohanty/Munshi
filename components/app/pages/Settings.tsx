@@ -5,6 +5,7 @@ import { CheckCircle2, CircleDashed, Copy, Keyboard, LogOut, Send } from "lucide
 import { useMunshi } from "@/lib/store";
 import { fetchStatus, modeOf, useServiceStatus } from "@/lib/client/status";
 import { cx } from "@/components/ui/bits";
+import { SelfHostSteps } from "../SelfHost";
 
 function Row({ on, name, env, adds, without }: { on: boolean; name: string; env: string; adds: string; without: string }) {
   return (
@@ -134,7 +135,7 @@ export function Settings() {
   const webhook = `${origin}/api/whatsapp/webhook`;
 
   return (
-    <div className="mx-auto max-w-[980px] px-4 pb-64 pt-8 sm:px-8">
+    <div className="mx-auto max-w-[980px] px-4 pb-32 pt-8 sm:px-8">
       <h1 className="font-display text-[clamp(32px,3.6vw,48px)] leading-none text-fg">Settings</h1>
 
       <section className="mt-7 slab rounded-2xl p-5">
@@ -163,6 +164,18 @@ export function Settings() {
             without={status?.search === "loading" ? "Loading… keyword and spelling search meanwhile." : "Keyword and spelling search."}
           />
         </ul>
+        {mode !== "ai" && (
+          <div className="mt-5 grid gap-5 rounded-2xl border border-brass/20 bg-brass/[0.04] p-4 sm:p-5 lg:grid-cols-[1fr_1.4fr]">
+            <div>
+              <p className="eyebrow text-brass">Turn on AI mode</p>
+              <p className="mt-2 font-display text-[21px] leading-tight text-fg">Run your own copy and put your keys in .env</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-fg-3">
+                Keys never go in the browser. They live in a <span className="font-mono text-fg-2">.env</span> file next to docker-compose.yml on your machine. Every key is optional — add one, restart, and that part upgrades.
+              </p>
+            </div>
+            <SelfHostSteps />
+          </div>
+        )}
       </section>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -184,7 +197,7 @@ export function Settings() {
         <p className="eyebrow">WhatsApp</p>
         <h2 className="mt-1 font-display text-[24px] text-fg">Client updates &amp; talking to Munshi</h2>
         {storeMode !== "remote" ? (
-          <p className="mt-2 text-[13.5px] text-fg-3">Needs the database — run Munshi with docker compose.</p>
+          <p className="mt-2 text-[13.5px] text-fg-3">Real WhatsApp needs the database and your Meta keys. Run your own copy (steps above), add the WhatsApp keys to .env, and this panel opens.</p>
         ) : (
           <>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
