@@ -22,7 +22,7 @@ function Dictation() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.8, delay: 0.7, ease }}
-      className="glass-panel pointer-events-none absolute bottom-[72px] left-[77%] z-10 hidden w-[480px] -translate-x-1/2 rounded-2xl px-4 py-3 lg:block"
+      className="glass-panel pointer-events-none absolute bottom-[76px] left-[max(calc(77%-230px),660px)] z-10 hidden w-[min(460px,calc(100vw-700px))] rounded-2xl px-4 py-3 xl:block"
     >
       <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-brass">
         <span className="bars flex h-3 items-center text-brass">
@@ -102,7 +102,7 @@ export function Hero() {
           </Link>
         </motion.div>
         <motion.p
-          className="mt-6 font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3"
+          className="mt-6 max-w-[520px] font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-fg-3"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 1.2 }}

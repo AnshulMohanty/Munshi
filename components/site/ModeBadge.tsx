@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { modeOf, useServiceStatus } from "@/lib/client/status";
+import { SelfHostSteps } from "@/components/app/SelfHost";
 
 const ROWS = [
   { key: "ai", name: "Claude", what: "Understands any phrasing, in any Indian language. Reads any meeting.", off: "Built-in parser: Hindi, Hinglish, English" },
@@ -59,13 +60,14 @@ export function ModeBadge({ compact = false }: { compact?: boolean }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="tray absolute right-0 top-11 z-50 w-[340px] rounded-2xl p-4 text-left"
+            className="tray absolute right-0 top-11 z-50 max-h-[calc(100dvh-90px)] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-2xl p-4 text-left"
+            style={{ background: "linear-gradient(180deg,#1b1a1e,#141317)" }}
           >
             <p className="eyebrow mb-1">{mode === "ai" ? "AI mode" : "Offline mode"}</p>
             <p className="mb-3 text-[13px] leading-relaxed text-fg-2">
               {mode === "ai"
                 ? "Keys are live. Law, deadlines and documents still come from code; the keys add understanding and voice."
-                : "Running with no API keys. Deadlines, documents, search and the full demo work. Add keys to upgrade the parts below."}
+                : "Running with no API keys. Deadlines, documents and the full demo work. Keys upgrade the parts below."}
             </p>
             <ul className="space-y-2.5">
               {ROWS.map((r) => {
@@ -75,13 +77,22 @@ export function ModeBadge({ compact = false }: { compact?: boolean }) {
                     <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${live ? "bg-brass shadow-[0_0_8px_#d6ad62]" : "bg-white/20"}`} />
                     <div className="min-w-0 text-[12.5px] leading-snug">
                       <span className="text-fg">{r.name}</span>
-                      <span className="text-fg-3"> · {live ? "live" : r.key === "wispr" ? "connect in Settings" : "not set"}</span>
+                      <span className="text-fg-3"> · {live ? "live" : r.key === "wispr" ? (s?.db ? "connect in Meetings" : "on your own copy") : "not set"}</span>
                       <p className="text-fg-3">{live ? r.what : r.off}</p>
                     </div>
                   </li>
                 );
               })}
             </ul>
+            {mode !== "ai" && (
+              <div className="mt-4 border-t border-white/[0.08] pt-4">
+                <p className="eyebrow mb-1 text-brass">Turn on AI mode</p>
+                <p className="mb-3 text-[12.5px] leading-relaxed text-fg-3">
+                  Run your own copy with Docker and put your keys in <span className="font-mono text-fg-2">.env</span> — keys never go in the browser.
+                </p>
+                <SelfHostSteps dense />
+              </div>
+            )}
             <Link href="/how-it-works#modes" className="mt-3 inline-block text-[12px] text-brass hover:text-brass-2">
               How the two modes work →
             </Link>

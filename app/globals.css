@@ -538,3 +538,19 @@ html.app-mode body {
     animation: none;
   }
 }
+
+/* the Ask Munshi button: small, always at the bottom centre, opens into the dock */
+.dock-pill {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 0 0 1px rgb(214 173 98 / 0.16),
+    0 20px 50px -16px rgb(0 0 0 / 0.95);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.dock-pill:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 0 0 1px rgb(214 173 98 / 0.45),
+    0 0 44px -10px rgb(214 173 98 / 0.45),
+    0 20px 50px -16px rgb(0 0 0 / 0.95);
+}

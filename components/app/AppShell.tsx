@@ -11,7 +11,6 @@ import { Dock } from "@/components/command/Dock";
 import { PhoneSheet } from "@/components/phone/PhoneSheet";
 import { Rail } from "./Rail";
 import { AppTopBar } from "./AppTopBar";
-import { AskOverlay } from "./AskOverlay";
 import { TranscriptModal } from "./TranscriptModal";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -53,7 +52,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {ready && <Dock />}
-      {ready && <AskOverlay />}
       {ready && <TranscriptModal />}
       <PhoneSheet />
     </div>

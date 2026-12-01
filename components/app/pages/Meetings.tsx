@@ -9,6 +9,7 @@ import { importMeeting, localCaseFromLines, useMeetings } from "@/lib/client/mee
 import { parseTranscript } from "@/lib/intake/parse-transcript";
 import { LANG_LABEL, type LangCode } from "@/lib/types";
 import { cx } from "@/components/ui/bits";
+import { SelfHostCard } from "../SelfHost";
 
 interface WisprStatus {
   connected: boolean;
@@ -180,7 +181,7 @@ export function Meetings() {
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pb-64 pt-8 sm:px-8">
+    <div className="mx-auto max-w-[1280px] px-4 pb-32 pt-8 sm:px-8">
       <h1 className="font-display text-[clamp(32px,3.6vw,48px)] leading-none text-fg">Meetings</h1>
       <p className="mt-2 max-w-[680px] text-[14px] text-fg-3">
         Client meetings recorded on Wispr Notetaker become case files. Every fact Munshi pulls out keeps the line it came from.
@@ -208,14 +209,24 @@ export function Meetings() {
               <p className="eyebrow">Live · Wispr Notetaker</p>
               <h2 className="mt-1 font-display text-[24px] text-fg">Your Notetaker meetings</h2>
             </div>
-            <span className={cx("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px]", ws?.connected ? "border-jade/30 text-jade" : "border-white/10 text-fg-3")}>
-              <span className={cx("size-1.5 rounded-full", ws?.connected ? "bg-jade" : "bg-white/30")} />
-              {ws?.connected ? "Connected" : "Not connected"}
+            <span className={cx("flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px]", ws?.connected ? "border-jade/30 text-jade" : mode === "local" ? "border-brass/30 text-brass" : "border-white/10 text-fg-3")}>
+              <span className={cx("size-1.5 rounded-full", ws?.connected ? "bg-jade" : mode === "local" ? "bg-brass" : "bg-white/30")} />
+              {ws?.connected ? "Connected" : mode === "local" ? "Self-hosted" : "Not connected"}
             </span>
           </header>
 
           {mode === "local" ? (
-            <p className="mt-4 text-[13.5px] text-fg-3">Connecting Wispr needs the database. Run Munshi with docker compose to link your account.</p>
+            <div className="mt-4">
+              <SelfHostCard
+                title="Connect Wispr Notetaker on your machine"
+                why="This public demo keeps your chamber in the browser, so it can't hold a Wispr sign-in. On your own copy, a Connect Wispr button appears right here and your Notetaker meetings list below it."
+              >
+                <p className="text-[13px] text-fg-2">Meanwhile, the demo chamber already has five Notetaker meetings waiting.</p>
+                <Link href="/app/cases" className="btn-brass mt-3 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium">
+                  <AudioLines className="size-4" /> Open the sample meetings
+                </Link>
+              </SelfHostCard>
+            </div>
           ) : !ws?.connected ? (
             <div className="mt-4 space-y-3">
               <p className="text-[13.5px] leading-relaxed text-fg-2">
